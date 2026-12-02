@@ -136,7 +136,7 @@
   function clampCam() { cam.z = Math.max(zMin(), Math.min(zMax, cam.z));
     if (SMODE) { cam.x = Math.max(SB.x0, Math.min(SB.x1, cam.x)); cam.y = Math.max(SB.y0, Math.min(SB.y1, cam.y)); return; }
     cam.x = Math.max(20, Math.min(WW - 20, cam.x)); cam.y = Math.max(20, Math.min(WH - 20, cam.y)); }
-  function resize() { const r = cv.getBoundingClientRect(); dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); clampCam(); }
+  function resize() { if (!cv) return; const r = cv.getBoundingClientRect(); dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); clampCam(); }
   const toScreen = (x, y) => [(x - cam.x) * cam.z * dpr + cv.width / 2, (y - cam.y) * cam.z * dpr + cv.height / 2];
   const toWorld = (sx, sy) => [(sx * dpr - cv.width / 2) / (cam.z * dpr) + cam.x, (sy * dpr - cv.height / 2) / (cam.z * dpr) + cam.y];
 
