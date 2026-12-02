@@ -107,10 +107,12 @@ window.SIKEPO_JOBS = [
   ['@begadangminumkopi', 'Anggota DPR', 'NUNGGU GEDUNG']
   ['@unitedfc82', 'Pelatih Bola', 'NUNGGU GEDUNG'], ['@aejaz598', 'Asisten Pelatih', 'NUNGGU GEDUNG'], ['@amarblokess', 'Kiper', 'NUNGGU GEDUNG'], ['@raps_0721', 'Striker / Kapten', 'NUNGGU GEDUNG'],
   ['@video_rendom234', 'Guru (Bu Elis)', 'BEKERJA'], ['@irwansakti67', 'CEO', 'ANTRE'], ['@ilan_be12', 'Brimob Perwira', 'ANTRE'], ['@riyadjn0', 'Penjaga Warung Madura', 'NUNGGU GEDUNG'],
+  ['@kindiabc', 'Pemain Sikepo FC', 'NUNGGU DILANTIK'], ['@pz_1080', 'Pemain Sikepo FC', 'NUNGGU DILANTIK'], ['@lionelzamz', 'Pemain Sikepo FC', 'NUNGGU DILANTIK'], ['@pujha_aja1922', 'Bek Sikepo FC', 'NUNGGU DILANTIK'],
+  ['@falzz_6677', 'Pemain Bola', 'ANTRE'], ['@area_berbahaya12', 'Pemain Bola (Ar)', 'ANTRE'], ['@angkasa_023.0', 'Striker', 'ANTRE'], ['@alwiroblox', 'Pemadam Kebakaran', 'ANTRE'], ['@bos69410', 'Supir Truk', 'BEKERJA'], ['@satzz018', 'Pemilik Pemancingan', 'NUNGGU GEDUNG'],
 ];
 // Usulan bangunan dari komentar Day 8 (jumlah suara/permintaan). [nama, suara, status]
 window.SIKEPO_USULAN = [
-  ['Stadion Bola', 17, 'DIBANGUN DAY 12'], ['Kantor Kelurahan', 3, 'POLLING BESOK'], ['Pemancingan Satria Strike', 1, 'POLLING BESOK'], ['Warung Madura 24 Jam', 3, 'POLLING BESOK'], ['Stasiun Kereta', 9, 'SUDAH DIBANGUN'],
+  ['Pemancingan Satria Strike', 4, 'DIBANGUN DAY 13'], ['Kantor Kelurahan + Taman', 2, 'POLLING BESOK'], ['Warung Madura 24 Jam', 2, 'POLLING BESOK'], ['Lapangan Golf', 1, 'POLLING BESOK'], ['Stadion Bola', 17, 'SUDAH DIBANGUN'], ['Bendera Kota Sikepo', 1, 'IDE'], ['Sembako Gratis Bulanan', 1, 'SUDAH DIBAGI'], ['Stasiun Kereta', 9, 'SUDAH DIBANGUN'],
   ['Markas Tentara / TNI', 9, 'ANTRE'], ['Lapangan Bola / Stadion', 5, 'ANTRE'], ['Kopdes', 4, 'ANTRE'], ['Bandara', 3, 'ANTRE'], ['Taman Kota', 2, 'SUDAH ADA LAHAN'],
   ['Kos-kosan', 1, 'ANTRE'], ['Kolam Renang', 1, 'ANTRE'], ['Warnet', 1, 'ANTRE'], ['Pom Bensin', 1, 'ANTRE'], ['Pesantren', 1, 'ANTRE'], ['Bank', 2, 'ANTRE'], ['Kantor Presiden', 1, 'ANTRE'], ['Musim (hujan/salju/kemarau)', 1, 'IDE FITUR'],
   ['Sekolah (SD Sikepo)', 22, 'SUDAH DIBANGUN'], ['Minimarket', 20, 'SUDAH DIBANGUN'], ['Pemadam Kebakaran', 14, 'SUDAH DIBANGUN'], ['Rumah Sakit', 9, 'SUDAH DIBANGUN'], ['Masjid & Gereja (6 rumah ibadah)', 8, 'SUDAH DIBANGUN'], ['Kantor Polisi', 4, 'SUDAH DIBANGUN'], ['Sawah', 3, 'SUDAH DIBANGUN']

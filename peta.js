@@ -379,7 +379,8 @@
   function camStep(dt) { fitSB();
     if (CAMV.tz) { const [wx, wy] = toWorld(CAMV.ax, CAMV.ay), z0 = cam.z, nz = cam.z + (CAMV.tz - cam.z) * Math.min(1, dt * 12); cam.z = nz; const k = 1 - z0 / cam.z; cam.x += (wx - cam.x) * k; cam.y += (wy - cam.y) * k; if (Math.abs(CAMV.tz - cam.z) < 0.002) CAMV.tz = null; clampCam(); }
     if (Math.abs(CAMV.vx) + Math.abs(CAMV.vy) > 2) { cam.x += CAMV.vx * dt; cam.y += CAMV.vy * dt; const f = Math.exp(-dt * 4.5); CAMV.vx *= f; CAMV.vy *= f; clampCam(); } }
-  function frame(ts) {
+  function frame(ts) { try { frameBody(ts); } catch (e) { try { cx.setTransform(1, 0, 0, 1, 0, 0); cx.restore(); } catch (_) {} if (!window.__FE || window.__FE < 3) { window.__FE = (window.__FE || 0) + 1; console.error('PETA frame error', e); } requestAnimationFrame(frame); } }
+  function frameBody(ts) {
     const t = ts / 1000, dt = Math.min(0.1, (ts - last) / 1000 || 0.016); last = ts;
     const h = window.SIKEPO_FORCE_HOUR ?? wibHour(), night = nightK(h);
     step(dt, night); stepUdin(dt, t, night); stepWx(dt, t); camStep(dt);
