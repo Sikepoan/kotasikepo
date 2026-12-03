@@ -574,7 +574,7 @@
         const KI = IMR.kr || (IMR.kr = Object.assign(new Image(), { src: 'img/k/kereta.png' })), KR = IMR.krr || (IMR.krr = Object.assign(new Image(), { src: 'img/k/kereta_r.png' }));
         const [tc, tv, tk] = posOf(TR.d), [x, y] = kAt(tc, tv), im = (tk === 0 || tk === 2) ? KR : KI;
         items.push([y + 0.2, () => { if (!im.complete || !im.naturalWidth) return; const hh = 26 * z, ww = im.naturalWidth / im.naturalHeight * hh, [a1, b1] = toScreen(x, y); cx.imageSmoothingEnabled = true; cx.drawImage(im, Math.round(a1 - ww / 2), Math.round(b1 - hh * 0.75), Math.round(ww), Math.round(hh)); cx.imageSmoothingEnabled = false; }]); }
-      items.sort((p, q) => p[0] - q[0]).forEach(([, f]) => f());
+      items.sort((p, q) => p[0] - q[0]).forEach(([, f]) => { try { cx.save(); f(); } catch (e) { if (!window.__IE || window.__IE < 5) { window.__IE = (window.__IE || 0) + 1; console.error('PETA item error', e); } } finally { try { cx.restore(); cx.imageSmoothingEnabled = false; } catch (_) {} } });
       { // HELIKOPTER keliling Menara Udin
         const [mx, my] = toScreen(...kAt(12.7, 7.4)), ty = my - 112 * z, a = t * 0.7, hx = mx + Math.cos(a) * 42 * z, hy = ty - 18 * z + Math.sin(a) * 15 * z + Math.sin(t * 3) * 1.5 * z, fl = -Math.sin(a) >= 0 ? 1 : -1, u = z * 0.9;
         const R_ = (x, y, w, h, col) => { cx.fillStyle = col; cx.fillRect(Math.round(hx + x * u * fl - (fl < 0 ? w * u : 0)), Math.round(hy + y * u), Math.ceil(w * u), Math.ceil(h * u)); };
