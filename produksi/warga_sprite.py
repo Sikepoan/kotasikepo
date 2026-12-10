@@ -17,6 +17,7 @@ COST = {
     'bola_merah': dict(shirt='#d8302a', pants='#f4f4f4', stripe='#f4f4f4'),
     'bola_biru': dict(shirt='#2a5fc8', pants='#1c2440', stripe='#ffd84a'),
     'bola_kiper': dict(shirt='#f08a20', pants='#1c1c24'),
+    'tni_al': dict(shirt='#f4f4f4', pants='#f4f4f4', hat=('pelaut', '#f4f4f4'), kerah='#1f2f6e', badge='#ffd84a'),
     'pelatih': dict(shirt='#1f2f6e', pants='#1f2f6e', hat=('cap', '#1f2f6e'), stripe='#f4f4f4'),
 }
 CIV = ['#e8453c', '#2f7de1', '#f2c230', '#2fae5f', '#9b59d0', '#ff8a2a', '#1fb5b0', '#e85ab0', '#8ac83a']
@@ -47,6 +48,7 @@ def warga(job='warga', seed=1, ph=0, pose='idle'):
     if c.get('coat'): R(13, 28 + bob, 18, 17, sh('#f4f4f4', 1)); R(19, 29 + bob, 6, 8, sh('#5a8ac8', 1))
     if c.get('vest'): R(16, 28 + bob, 12, 16, sh(c['vest'], 1)); R(16, 36 + bob, 12, 2, (235, 235, 235, 255))
     if c.get('stripe'): R(13, 36 + bob, 18, 2, sh(c['stripe'], 1))
+    if c.get('kerah'): R(13, 28 + bob, 18, 4, sh(c['kerah'], 1)); R(20, 31 + bob, 4, 3, sh(c['kerah'], 1))
     if c.get('badge'): R(17, 31 + bob, 3, 3, sh(c['badge'], 1))
     sw = [3, 0, -3, 0][ph & 3] if pose == 'jalan' else 0
     def arms(front):
@@ -54,9 +56,10 @@ def warga(job='warga', seed=1, ph=0, pose='idle'):
             right = s_ < 0; tgt = None
             if pose == 'sorak' or (pose == 'melambai' and right): tgt = (x0 - 4 * s_ + ([0, 2, 0, -2][ph & 3] if pose == 'melambai' else 0), 14 + bob - (ph % 2) * 2)
             elif pose == 'facepalm' and right: tgt = (24, 20 + bob)
+            elif pose == 'hormat' and right: tgt = (27, 13 + bob)
             elif pose == 'mikir' and right: tgt = (23, 26 + bob)
             elif pose == 'palu' and right: tgt = (34, 22 + bob) if ph % 2 == 0 else (35, 38 + bob)
-            if (tgt is not None and pose in ('facepalm', 'mikir') and right) != front: continue
+            if (tgt is not None and pose in ('facepalm', 'mikir', 'hormat') and right) != front: continue
             if tgt:
                 x1, y1 = tgt; d.line((x0, 31 + bob, x1, y1 + 2), fill=sh(shirt, .85), width=4); R(x1 - 2, y1 - 1, 4, 4, sh(skin, 1))
                 if pose == 'palu': R(x1 - 1, y1 - 7, 2, 8, sh('#7a5030', 1)); R(x1 - 4, y1 - 9, 8, 3, sh('#8a8a92', 1))
@@ -84,6 +87,7 @@ def warga(job='warga', seed=1, ph=0, pose='idle'):
         elif k == 'helm': R(14, 9 + bob, 16, 6, sh(hc, 1)); R(12, 14 + bob, 20, 2, sh(hc, .8))
         elif k == 'baret': R(15, 9 + bob, 14, 4, sh(hc, 1))
         elif k == 'caping': d.polygon([(8, 15 + bob), (22, 5 + bob), (36, 15 + bob)], fill=sh(hc, 1))
+        elif k == 'pelaut': R(15, 8 + bob, 14, 6, sh(hc, 1)); R(15, 12 + bob, 14, 2, sh('#1f2f6e', 1)); R(13, 13 + bob, 18, 1, sh('#1c1c24', 1))
         elif k == 'peci': R(16, 9 + bob, 12, 4, sh(hc, 1))
     return outline(im)
 
@@ -93,6 +97,6 @@ def sprite(job, seed, h, ph=0, pose='idle', flip=False):
 
 if __name__ == '__main__':
     o = Image.new('RGBA', (9 * 130, 200), '#88aa66')
-    for i, p in enumerate(['idle', 'jalan', 'sorak', 'melambai', 'facepalm', 'mikir', 'palu', 'bicara', 'belakang']):
-        o.alpha_composite(sprite('udin', 1, 176, 1, p), (i * 130, 10))
+    for i, (j, p) in enumerate([('udin','hormat'), ('tni_al','hormat'), ('tni_al','idle'), ('tni_al','jalan'), ('udin','bicara'), ('pekerja','palu'), ('warga','sorak'), ('warga','melambai'), ('udin','tertawa')]):
+        o.alpha_composite(sprite(j, i, 176, 1, p), (i * 130, 10))
     o.save('/tmp/claude-0/s/191777670686/scratchpad/udin_test.png')
