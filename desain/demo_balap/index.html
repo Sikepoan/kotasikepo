@@ -19,6 +19,7 @@ canvas{width:100%;height:100%;display:block;touch-action:none;outline:none}
 .pad.l{left:16px}.pad.r{right:16px}
 .pad button{width:92px;height:92px;border-radius:50%;border:3px solid #000;font:28px 'Black Ops One';color:#fff;background:#3a2a20cc;box-shadow:0 4px 0 #000;touch-action:none}
 .pad button.on{transform:translateY(3px);box-shadow:0 1px 0 #000;filter:brightness(1.4)}
+#camb{position:fixed;left:50%;transform:translateX(-50%);bottom:max(24px,env(safe-area-inset-bottom));font:20px 'Bebas Neue';padding:10px 18px;border:3px solid #000;border-radius:10px;background:#3a2a20dd;color:#fbe9d0;box-shadow:0 3px 0 #000;cursor:pointer}
 #rem{background:#b8322acc}#nos{background:#1f6fd0cc}
 .panel{position:fixed;inset:0;display:grid;place-items:center;background:#1b120ccc;text-align:center;padding:20px}
 .panel h1{font:clamp(38px,8vw,72px)/1 'Black Ops One';color:#ffb14a;text-shadow:0 4px 0 #000}
@@ -31,9 +32,9 @@ canvas{width:100%;height:100%;display:block;touch-action:none;outline:none}
 <div class="hud"><div>POSISI <b id="pos">6/6</b></div><div>WAKTU <b id="time">20.0</b></div></div>
 <div id="hp">DARAH MOBIL<div><i id="hpf"></i></div></div><canvas id="mini" width="260" height="260"></canvas><canvas id="spd" width="340" height="200" style="width:170px;height:100px"></canvas><div id="nosbar"><i id="nosf"></i></div>
 <div class="pad l"><button id="kiri">&lt;</button><button id="kanan">&gt;</button></div>
-<div class="pad r"><button id="rem">REM</button><button id="nos">NOS</button></div>
+<button id="camb">KAMERA: KEJAR</button><div class="pad r"><button id="rem">REM</button><button id="nos">NOS</button></div>
 <div id="cd" class="hide"></div>
-<div class="panel" id="start"><div><h1>KOTA SIKEPO</h1><p>Demo 20 detik. Mobil jalan sendiri. Arahkan KIRI / KANAN, tekan NOS untuk ngebut, REM untuk mengerem. Hindari tong dan oli, ambil kaleng Nitro Kopi biru.</p><p>Keyboard: panah / A D, Spasi = NOS, S = rem</p><button id="go">MAIN</button></div></div>
+<div class="panel" id="start"><div><h1>KOTA SIKEPO</h1><p>Demo 20 detik. Mobil jalan sendiri. Arahkan KIRI / KANAN, tekan NOS untuk ngebut, REM untuk mengerem. Hindari tong dan oli, ambil kaleng Nitro Kopi biru.</p><p>Keyboard: panah / A D, Spasi = NOS, S = rem, C = ganti kamera</p><button id="go">MAIN</button></div></div>
 <div class="panel hide" id="end"><div><h1 id="hasil">FINIS</h1><p id="hasil2"></p><button id="lagi">MAIN LAGI</button></div></div>
 <script src="https://cdn.jsdelivr.net/npm/babylonjs@7.31.0/babylon.js"></script>
 <script>
@@ -154,6 +155,10 @@ function ledak(pos,besar){const e=new BABYLON.ParticleSystem('bum',besar?600:160
  if(ac){const n=ac.createBufferSource(),b=ac.createBuffer(1,ac.sampleRate*(besar?1.2:.4),ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,2);n.buffer=b;const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=besar?500:900;const g=ac.createGain();g.gain.value=besar?.6:.35;n.connect(f).connect(g).connect(ac.destination);n.start()}}
 let hp=100;function hpUp(){$('hpf').style.width=Math.max(0,hp)+'%'}
 function kena(d){if(state!=='race')return;hp-=d;hpUp();if(hp<=0){hp=0;ledak(P.r.position,true);P.r.setEnabled(false);P.v=0;shake=1;state='end';$('hasil').textContent='MOBIL HANCUR!';$('hasil2').textContent='Darah mobil habis. Ambil obeng kuning untuk memperbaiki mobil.';setTimeout(()=>$('end').classList.remove('hide'),1200)}}
+// kamera (angle)
+const CAMS=['KEJAR','RENDAH','KAP','SUPIR','DRONE','TELE','RODA'],CN={KEJAR:'KEJAR',RENDAH:'LOW ANGLE',KAP:'FPV KAP',SUPIR:'SUPIR POV',DRONE:'DRONE',TELE:'TELEPHOTO',RODA:'RODA'};let camI=0,camSpin=0;
+function gantiCam(){camI=(camI+1)%CAMS.length;$('camb').textContent='KAMERA: '+CN[CAMS[camI]]}
+$('camb').onclick=gantiCam;addEventListener('keydown',e=>{if(e.key==='c'||e.key==='C')gantiCam()});
 // input
 const key={};const hold=(id,k)=>{const b=$(id);const on=e=>{e.preventDefault();key[k]=1;b.classList.add('on')},off=e=>{key[k]=0;b.classList.remove('on')};b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointerleave',off);b.addEventListener('pointercancel',off)};
 hold('kiri','l');hold('kanan','r');hold('rem','b');hold('nos','n');
@@ -196,9 +201,21 @@ sc.onBeforeRenderObservable.add(()=>{const dt=Math.min(eng.getDeltaTime()/1000,.
  kaustik(performance.now()/1000);obs.forEach(o=>{if(o.k==='obeng'||o.k==='nos')o.m.rotation.y+=dt*3});
  sunM.position=new BABYLON.Vector3(P.r.position.x-150,90,P.z+400);
  // kamera kejar
- const hz=heading(P.z),tx=P.r.position.x-Math.sin(hz)*11,tz=P.z-Math.cos(hz)*11;shake=Math.max(0,shake-dt);
- cam.position=BABYLON.Vector3.Lerp(cam.position,new BABYLON.Vector3(tx+(Math.random()-.5)*shake,4.6,tz),Math.min(1,dt*8));
- cam.setTarget(new BABYLON.Vector3(cx(P.z+20)+P.lat*.7,1.6,P.z+20));cam.fov=1+Math.max(0,P.v-58)*.006;
+ shake=Math.max(0,shake-dt);const hz=heading(P.z),sn=Math.sin(hz),cs=Math.cos(hz),px=P.r.position.x,pz=P.z;
+ const at=(b,u,f)=>new BABYLON.Vector3(px+sn*f+cs*u,b,pz+cs*f-sn*u);// b=tinggi, u=samping, f=depan
+ let pos,tgt,fov=1,k=8,m=CAMS[camI];
+ if(state==='cd'){const t=Math.max(0,cd)/3;pos=at(6+t*40,t*25,-12-t*30);tgt=at(1.5,0,8);k=3;m='PULLBACK'}
+ else if(state==='end'&&P.r.isEnabled()){camSpin+=dt*.4;pos=at(5,Math.sin(camSpin)*12,Math.cos(camSpin)*12);tgt=at(1.5,0,0);k=3}
+ else if(m==='KEJAR'){pos=at(4.6,0,-11);tgt=new BABYLON.Vector3(cx(pz+20)+P.lat*.7,1.6,pz+20);fov=1+Math.max(0,P.v-58)*.006}
+ else if(m==='RENDAH'){pos=at(.6,1.8,-6);tgt=at(1.4,0,10);fov=1.15}
+ else if(m==='KAP'){pos=at(1.7,0,2.6);tgt=at(1.4,0,30);fov=1.2;k=30}
+ else if(m==='SUPIR'){pos=at(2.05,0,-.1);tgt=at(1.7,0,30);fov=1.25;k=30}
+ else if(m==='DRONE'){pos=at(28,-6,-14);tgt=at(0,0,8);fov=.9;k=4}
+ else if(m==='TELE'){pos=at(3,22,6);tgt=at(1.2,0,0);fov=.35;k=5}
+ else if(m==='RODA'){pos=at(.9,2.4,-.5);tgt=at(.7,0,4);fov=1.1;k=30}
+ P.r.getChildMeshes().forEach(x=>{if(x.name==='gog'||x.name==='kepala')x.isVisible=m!=='SUPIR'});
+ pos.x+=(Math.random()-.5)*shake;pos.y+=(Math.random()-.5)*shake;
+ cam.position=BABYLON.Vector3.Lerp(cam.position,pos,Math.min(1,dt*k));cam.setTarget(tgt);cam.fov+=(fov-cam.fov)*Math.min(1,dt*6);
  ps.emitter=new BABYLON.Vector3(P.r.position.x,.5,P.z-2.4);ps.emitRate=P.v*4;
  sun.position=new BABYLON.Vector3(P.r.position.x+60,100,P.z-50);
  if(osc){const f=45+P.v*.9+(key.n&&nos>0?25:0),t=ac.currentTime;osc.frequency.setTargetAtTime(f,t,.15);osc2.frequency.setTargetAtTime(f/2,t,.15);flt.frequency.setTargetAtTime(260+P.v*4,t,.2);gn.gain.setTargetAtTime(P.r.isEnabled()?.05:0,t,.2)}
