@@ -50,13 +50,14 @@ M=[('PASIR',pasir,H_pasir,6,np.full((N,N),.95)),
    ('KARAT',karat,H_karat,10,np.where(spot>.55,.9,.35+.2*k)),
    ('ASPAL',aspal,H_aspal,14,np.where(crack,1.,.7+.2*a)),
    ('DEBU',kabut,H_kabut,3,np.full((N,N),1.))]
-T=180
-o=Image.new('RGB',(30+5*(T+20)+120,140+len(M)*(T+20)),(28,20,16)); d=ImageDraw.Draw(o)
-d.text((30,45),'NOISE PROSEDURAL + NORMAL + ROUGHNESS + AMBIENT OCCLUSION',font=ImageFont.truetype(os.path.join(FD,'BlackOpsOne.ttf'),30),fill=(232,168,92),anchor='lm')
-cf=ImageFont.truetype(os.path.join(FD,'BebasNeue.ttf'),30)
-for j,c in enumerate(['WARNA','NORMAL MAP','ROUGHNESS','AMBIENT OCCL.','HASIL DISINARI']): d.text((150+j*(T+20)+T/2,100),c,font=cf,fill=(250,236,210),anchor='mm')
-for i,(n_,alb,hh,kuat,r) in enumerate(M):
-    y=125+i*(T+20); d.text((30,y+T/2),n_,font=cf,fill=(232,168,92),anchor='lm')
-    for j,im in enumerate([alb,normal(hh,kuat),rough(r),ao(hh,kuat),lit(alb,hh,kuat,r)]):
-        o.paste(im.resize((T,T)),(150+j*(T+20),y))
-p=os.path.join(D,'..','desain','noise_prosedural.png'); o.save(p); print(os.path.abspath(p))
+if __name__=='__main__':
+    T=180
+    o=Image.new('RGB',(30+5*(T+20)+120,140+len(M)*(T+20)),(28,20,16)); d=ImageDraw.Draw(o)
+    d.text((30,45),'NOISE PROSEDURAL + NORMAL + ROUGHNESS + AMBIENT OCCLUSION',font=ImageFont.truetype(os.path.join(FD,'BlackOpsOne.ttf'),30),fill=(232,168,92),anchor='lm')
+    cf=ImageFont.truetype(os.path.join(FD,'BebasNeue.ttf'),30)
+    for j,c in enumerate(['WARNA','NORMAL MAP','ROUGHNESS','AMBIENT OCCL.','HASIL DISINARI']): d.text((150+j*(T+20)+T/2,100),c,font=cf,fill=(250,236,210),anchor='mm')
+    for i,(n_,alb,hh,kuat,r) in enumerate(M):
+        y=125+i*(T+20); d.text((30,y+T/2),n_,font=cf,fill=(232,168,92),anchor='lm')
+        for j,im in enumerate([alb,normal(hh,kuat),rough(r),ao(hh,kuat),lit(alb,hh,kuat,r)]):
+            o.paste(im.resize((T,T)),(150+j*(T+20),y))
+    p=os.path.join(D,'..','desain','noise_prosedural.png'); o.save(p); print(os.path.abspath(p))
