@@ -34,9 +34,9 @@ def kota(im, hz, seed=3, malam=False):
                         if r.random() < .55: d.rectangle(s(wx, wy, wx + 12, wy + 16), fill=(255, 190, 90) if (malam and r.random() < .5) else (40, 20, 14))
                 d.line(s(x + bw * .5, top - 10, x + bw * .5, top - 50), fill=col, width=s(4)[0])  # antena
             x += bw + r.random() * 14
-    # Menara Udin rusak berkarat di tengah
+    # menara tua rusak berkarat di tengah
     d.polygon([s(510, hz / S2), s(520, hz / S2 - 470), s(560, hz / S2 - 500), s(600, hz / S2 - 470), s(610, hz / S2)], fill=(80, 40, 28))
-    d.rectangle(s(535, hz / S2 - 440, 585, hz / S2 - 400), fill=(255, 170, 60)); d.text(s(560, hz / S2 - 420), 'U', font=F(30), fill=INK, anchor='mm')
+    d.rectangle(s(535, hz / S2 - 440, 585, hz / S2 - 400), fill=(255, 170, 60))
     # papan reklame miring
     d.polygon([s(60, hz / S2 - 120), s(330, hz / S2 - 160), s(330, hz / S2 - 60), s(60, hz / S2 - 30)], fill=(220, 196, 150), outline=INK, width=s(5)[0])
     d.text(s(195, hz / S2 - 95), 'KOTA SIKEPO', font=B(44), fill=RUST, anchor='mm')
@@ -176,7 +176,7 @@ def layar_finis():
         im.alpha_composite(mobil([(196, 120, 40), (150, 40, 30), (120, 130, 120)][int(p) - 1], 200), s(x + 40, 900 - h - 150)); d = ImageDraw.Draw(im)
     plat(d, 40, 960, 1000, 600)
     d.text(s(540, 1010), 'HASIL BALAPAN', font=F(40), fill=SAND, anchor='mm')
-    for i, (n, t) in enumerate([('KAMU', '1:58.21'), ('CPU UDIN', '2:01.04'), ('CPU POLISI', '2:03.77'), ('CPU DAMKAR', '2:05.90'), ('CPU KASIR', '2:09.12'), ('CPU PETANI', '2:12.40')]):
+    for i, (n, t) in enumerate([('KAMU', '1:58.21'), ('BAYU SIRENE', '2:01.04'), ('RINA BARA', '2:03.77'), ('JOKO KARAT', '2:05.90'), ('NENG PETIR', '2:09.12'), ('OJAN KILAT', '2:12.40')]):
         y = 1050 + i * 82; d.rounded_rectangle(s(70, y, 1010, y + 70), radius=s(10)[0], fill=(176, 74, 30) if n == 'KAMU' else (70, 58, 50))
         d.text(s(100, y + 35), f'{i + 1}. {n}', font=F(32), fill=(255, 236, 200), anchor='lm'); d.text(s(980, y + 35), t, font=F(32), fill=SAND, anchor='rm')
     d.text(s(540, 1630), '+350 UDINAR', font=F(56), fill=(240, 180, 60), anchor='mm', stroke_width=s(5)[0], stroke_fill=INK)
