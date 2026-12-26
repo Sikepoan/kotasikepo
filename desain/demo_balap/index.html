@@ -66,6 +66,7 @@ const karat=noiseTex(128,h=>h>.55?[150,70,30]:[120+h*40,115+h*35,110+h*30],5,20)
 // cahaya: matahari sore lembut + bayangan lembut
 const hemi=new BABYLON.HemisphericLight('h',new BABYLON.Vector3(0,1,0),sc);hemi.intensity=.55;hemi.diffuse=new BABYLON.Color3(1,.8,.6);hemi.groundColor=new BABYLON.Color3(.45,.25,.15);
 const sun=new BABYLON.DirectionalLight('s',new BABYLON.Vector3(-.6,-1,.5),sc);sun.intensity=3.2;sun.diffuse=new BABYLON.Color3(1,.78,.5);
+const rim=new BABYLON.DirectionalLight('rim',new BABYLON.Vector3(.3,-.4,-1),sc);rim.intensity=1.6;rim.diffuse=new BABYLON.Color3(1,.6,.3);rim.specular=new BABYLON.Color3(1,.7,.4);
 const sg=new BABYLON.ShadowGenerator(1024,sun);sg.usePercentageCloserFiltering=true;sg.filteringQuality=BABYLON.ShadowGenerator.QUALITY_MEDIUM;sg.darkness=.35;
 // tanah & jalan (ribbon)
 const ground=BABYLON.MeshBuilder.CreateGround('g',{width:900,height:LEN+600},sc);ground.position.z=LEN/2;ground.material=pbr('pa',pasir,1,0,60,180);ground.receiveShadows=true;
@@ -82,7 +83,7 @@ for(let z=-40;z<LEN+250;z+=26)for(const s of[-1,1]){if(Math.random()<.25)continu
 gm.forEach(b=>sg.addShadowCaster(b));
 // mobil (buggy rongsok bermodif)
 function mobil(col){const r=new BABYLON.TransformNode('car',sc);
- const bm=new BABYLON.PBRMaterial('cb',sc);bm.albedoColor=col;bm.roughness=.45;bm.metallic=.6;bm.albedoTexture=karat[0];bm.bumpTexture=karat[1];
+ const bm=new BABYLON.PBRMaterial('cb',sc);bm.albedoColor=col;bm.roughness=.45;bm.metallic=.6;bm.albedoTexture=karat[0];bm.bumpTexture=karat[1];bm.sheen.isEnabled=true;bm.sheen.color=new BABYLON.Color3(1,.75,.45);bm.sheen.intensity=.8;bm.clearCoat.isEnabled=true;bm.clearCoat.intensity=.3;
  const body=BABYLON.MeshBuilder.CreateBox('bd',{width:2.4,height:.8,depth:4.2},sc);body.parent=r;body.position.y=.9;body.material=bm;
  const cab=BABYLON.MeshBuilder.CreateBox('cab',{width:2,height:.9,depth:1.8},sc);cab.parent=r;cab.position.set(0,1.75,-.3);cab.material=bm;cab.visibility=.35;
  const cm=new BABYLON.PBRMaterial('cg',sc);cm.albedoColor=new BABYLON.Color3(.1,.1,.1);cm.metallic=.9;cm.roughness=.4;
@@ -96,6 +97,15 @@ function mobil(col){const r=new BABYLON.TransformNode('car',sc);
  [-.9,.9].forEach(x=>{const l=BABYLON.MeshBuilder.CreateBox('l',{width:.4,height:.2,depth:.05},sc);l.parent=r;l.position.set(x,1,-2.13);l.material=lampM});
  const fl=BABYLON.MeshBuilder.CreateCylinder('f',{diameterTop:0,diameterBottom:.5,height:2},sc);fl.parent=r;fl.rotation.x=-Math.PI/2;fl.position.set(-.7,.8,-3.1);
  const fm=new BABYLON.StandardMaterial('fm',sc);fm.emissiveColor=new BABYLON.Color3(.3,.7,1);fm.disableLighting=true;fl.material=fm;fl.setEnabled(false);
+ const bar=BABYLON.MeshBuilder.CreateTube('bb',{path:[new BABYLON.Vector3(-1.2,.7,2.3),new BABYLON.Vector3(-1,1.3,2.5),new BABYLON.Vector3(1,1.3,2.5),new BABYLON.Vector3(1.2,.7,2.3)],radius:.08},sc);bar.parent=r;bar.material=cm;
+ [-.6,.6].forEach(x=>{const ex=BABYLON.MeshBuilder.CreateCylinder('ex',{diameter:.25,height:.9},sc);ex.parent=r;ex.position.set(x,1.95,1.4);ex.material=cm});
+ const sp=new BABYLON.StandardMaterial('sp',sc);sp.emissiveColor=new BABYLON.Color3(1,.95,.75);sp.disableLighting=true;
+ [-.75,-.25,.25,.75].forEach(x=>{const l=BABYLON.MeshBuilder.CreateSphere('sl',{diameter:.28},sc);l.parent=r;l.position.set(x,2.45,.5);l.material=sp});
+ const st=BABYLON.MeshBuilder.CreateTorus('st',{diameter:1,thickness:.35},sc);st.parent=r;st.rotation.x=Math.PI/2;st.position.set(0,1.75,-1.6);st.material=tm;
+ const strip=BABYLON.MeshBuilder.CreateBox('sp2',{width:.5,height:.82,depth:4.25},sc);strip.parent=r;strip.position.y=.9;const sm=new BABYLON.PBRMaterial('sm',sc);sm.albedoColor=new BABYLON.Color3(.9,.85,.7);sm.roughness=.5;strip.material=sm;
+ const kulit=new BABYLON.PBRMaterial('kulit',sc);kulit.albedoColor=new BABYLON.Color3(.78,.52,.36);kulit.roughness=.6;kulit.subSurface.isTranslucencyEnabled=true;kulit.subSurface.translucencyIntensity=.8;kulit.subSurface.tintColor=new BABYLON.Color3(1,.35,.25);
+ const kep=BABYLON.MeshBuilder.CreateSphere('kepala',{diameter:.75},sc);kep.parent=r;kep.position.set(0,1.85,-.4);kep.material=kulit;
+ const gog=BABYLON.MeshBuilder.CreateBox('gog',{width:.6,height:.14,depth:.1},sc);gog.parent=r;gog.position.set(0,1.98,-.05);const gm2=new BABYLON.PBRMaterial('gm2',sc);gm2.albedoColor=new BABYLON.Color3(.4,.8,.95);gm2.roughness=.1;gm2.metallic=.5;gog.material=gm2;
  r.getChildMeshes().forEach(m=>sg.addShadowCaster(m));return{r,wh,fl}}
 const warna=[[.95,.55,.15],[.15,.3,.8],[.8,.15,.1],[.2,.6,.25],[.85,.8,.7],[.25,.5,.85]];
 const nama=['KAMU','BAYU SIRENE','RINA BARA','NENG PETIR','JOKO KARAT','OJAN KILAT'];
@@ -109,12 +119,24 @@ for(let z=80;z<LEN;z+=38+Math.random()*30){const t=Math.random(),lat=(Math.rando
  else if(t<.7){m=BABYLON.MeshBuilder.CreateDisc('oli',{radius:2.6,tessellation:20},sc);m.rotation.x=Math.PI/2;m.position.y=.05;m.material=oilM;k='oli'}
  else{m=BABYLON.MeshBuilder.CreateCylinder('kaleng',{diameter:.9,height:1.4},sc);m.position.y=1.2;m.material=canM;k='nos'}
  m.position.x=cx(z)+lat;m.position.z=z;obs.push({m,k,z,lat,on:true})}
+// genangan air: pantulan planar + kaustik bergerak
+const mir=new BABYLON.MirrorTexture('mir',512,sc,true);mir.mirrorPlane=new BABYLON.Plane(0,-1,0,.06);mir.level=.8;
+const wM=new BABYLON.PBRMaterial('air',sc);wM.albedoColor=new BABYLON.Color3(.15,.12,.1);wM.roughness=.05;wM.metallic=.2;wM.reflectionTexture=mir;wM.alpha=.9;
+const cT=new BABYLON.DynamicTexture('kaus',256,sc,true),cG=cT.getContext();cT.hasAlpha=true;
+const cM=new BABYLON.StandardMaterial('kausM',sc);cM.diffuseTexture=cT;cM.emissiveTexture=cT;cM.useAlphaFromDiffuseTexture=true;cM.disableLighting=true;cM.alpha=.6;
+function kaustik(t){cG.clearRect(0,0,256,256);cG.strokeStyle='rgba(255,230,170,.9)';cG.lineWidth=2;for(let i=0;i<14;i++){cG.beginPath();for(let x=0;x<=256;x+=8){const y=(i*19+Math.sin(x*.05+t*2+i)*10+Math.sin(x*.11-t*1.3)*6)%256;x?cG.lineTo(x,y):cG.moveTo(x,y)}cG.stroke()}cT.update()}
+const air=[];for(let z=150;z<LEN;z+=170){const lat=(Math.random()*2-1)*(W-5);const p=BABYLON.MeshBuilder.CreateDisc('gen',{radius:3.5,tessellation:24},sc);p.rotation.x=Math.PI/2;p.position.set(cx(z)+lat,.06,z);p.material=wM;air.push(p);
+ const k=BABYLON.MeshBuilder.CreateGround('k',{width:11,height:11},sc);k.position.set(cx(z)+lat,.035,z);k.material=cM}
+gm.forEach(m=>mir.renderList.push(m));sc.onAfterRenderObservable.addOnce(()=>cars.forEach(c=>c.r.getChildMeshes().forEach(m=>mir.renderList.push(m))));
 // pasca-proses: ACES tone mapping + bloom + rim
 const pp=new BABYLON.DefaultRenderingPipeline('pp',true,sc);
 const cam=new BABYLON.UniversalCamera('cam',new BABYLON.Vector3(0,6,-70),sc);cam.fov=1.0;cam.minZ=.3;cam.maxZ=900;
 pp.cameras.push(cam);sc.activeCamera=cam;
 sc.imageProcessingConfiguration.toneMappingEnabled=true;sc.imageProcessingConfiguration.toneMappingType=BABYLON.ImageProcessingConfiguration.TONEMAPPING_ACES;sc.imageProcessingConfiguration.exposure=1.1;
 pp.bloomEnabled=true;pp.bloomThreshold=.75;pp.bloomWeight=.5;pp.bloomKernel=48;pp.fxaaEnabled=true;
+try{const ssao=new BABYLON.SSAO2RenderingPipeline('ssao',sc,{ssaoRatio:.5,blurRatio:.5},[cam]);ssao.radius=2;ssao.totalStrength=1.2;ssao.samples=12}catch(e){}
+const sunM=BABYLON.MeshBuilder.CreateSphere('sun',{diameter:60},sc);const sunMat=new BABYLON.StandardMaterial('sunm',sc);sunMat.emissiveColor=new BABYLON.Color3(1,.8,.5);sunMat.disableLighting=true;sunMat.fogEnabled=false;sunM.material=sunMat;sunM.applyFog=false;
+const vls=new BABYLON.VolumetricLightScatteringPostProcess('vls',1,cam,sunM,80,BABYLON.Texture.BILINEAR_SAMPLINGMODE,eng,false);vls.exposure=.25;vls.decay=.96;vls.weight=.6;vls.density=.9;
 const glow=new BABYLON.GlowLayer('gl',sc);glow.intensity=.8;
 // debu partikel
 const ps=new BABYLON.ParticleSystem('debu',400,sc);const dt=new BABYLON.DynamicTexture('dt',64,sc);const dg=dt.getContext();const gr=dg.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(230,170,110,.8)');gr.addColorStop(1,'rgba(230,170,110,0)');dg.fillStyle=gr;dg.fillRect(0,0,64,64);dt.update();dt.hasAlpha=true;
@@ -151,6 +173,14 @@ sc.onBeforeRenderObservable.add(()=>{const dt=Math.min(eng.getDeltaTime()/1000,.
    else if(o.k==='nos'&&c===P){nos=1;o.on=false;o.m.setEnabled(false);bunyi(880,.15)}}
   const x=cx(c.z)+c.lat;c.r.position.set(x,0,c.z);c.r.rotation.y=heading(c.z)+(c===P?((key.r?1:0)-(key.l?1:0))*.12:0)+(c.slip>0?Math.sin(c.slip*14)*.3:0);
   c.wh.forEach(w=>w.rotation.x+=c.v*dt*.8)});
+ // tabrakan antar mobil (tidak tembus)
+ for(let i=0;i<cars.length;i++)for(let j=i+1;j<cars.length;j++){const a=cars[i],b=cars[j],dz=b.z-a.z,dl=b.lat-a.lat;
+  if(Math.abs(dz)<4.4&&Math.abs(dl)<2.6){const oz=4.4-Math.abs(dz),ol=2.6-Math.abs(dl);
+   if(ol<oz){const p=ol/2*Math.sign(dl||1);a.lat-=p;b.lat+=p}else{const p=oz/2*Math.sign(dz||1);a.z-=p;b.z+=p;const back=dz>0?a:b,front=dz>0?b:a;const m=(back.v+front.v)/2;back.v=m-3;front.v=m+2}
+   if(a===P||b===P){if(shake<.15){bunyi(120,.18)}shake=Math.max(shake,.25)}}}
+ cars.forEach(c=>c.r.position.set(cx(c.z)+c.lat,0,c.z));
+ kaustik(performance.now()/1000);
+ sunM.position=new BABYLON.Vector3(P.r.position.x-150,90,P.z+400);
  // kamera kejar
  const hz=heading(P.z),tx=P.r.position.x-Math.sin(hz)*11,tz=P.z-Math.cos(hz)*11;shake=Math.max(0,shake-dt);
  cam.position=BABYLON.Vector3.Lerp(cam.position,new BABYLON.Vector3(tx+(Math.random()-.5)*shake,4.6,tz),Math.min(1,dt*8));
