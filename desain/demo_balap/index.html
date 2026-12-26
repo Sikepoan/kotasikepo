@@ -10,7 +10,9 @@ html,body{height:100%;background:#1b120c;color:#fbe9d0;overflow:hidden;font:16px
 canvas{width:100%;height:100%;display:block;touch-action:none;outline:none}
 .hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:max(12px,env(safe-area-inset-top)) 16px 0;pointer-events:none;font-size:30px;text-shadow:0 2px 0 #000}
 .hud b{font-family:'Black Ops One';font-weight:400;color:#ffb14a}
-#spd{position:fixed;right:18px;bottom:150px;font-size:34px;text-shadow:0 2px 0 #000;pointer-events:none}
+#spd{position:fixed;right:14px;bottom:150px;pointer-events:none}
+#mini{position:fixed;right:14px;top:max(56px,calc(env(safe-area-inset-top) + 48px));width:130px;height:130px;border-radius:50%;border:3px solid #000;background:#2a1a10cc;pointer-events:none}
+#hp{position:fixed;left:16px;top:max(52px,calc(env(safe-area-inset-top) + 44px));width:200px;pointer-events:none;font-size:22px;text-shadow:0 2px 0 #000}#hp div{height:16px;background:#0008;border:2px solid #000;border-radius:6px;overflow:hidden}#hp i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#d93a2a,#ff8a3a);transition:width .2s}
 #nosbar{position:fixed;right:18px;bottom:130px;width:170px;height:12px;background:#0008;border:2px solid #000;border-radius:6px;overflow:hidden}
 #nosbar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#2fa8ff,#9fe2ff)}
 .pad{position:fixed;bottom:max(18px,env(safe-area-inset-bottom));display:flex;gap:14px}
@@ -27,7 +29,7 @@ canvas{width:100%;height:100%;display:block;touch-action:none;outline:none}
 </style></head><body>
 <canvas id="c"></canvas>
 <div class="hud"><div>POSISI <b id="pos">6/6</b></div><div>WAKTU <b id="time">20.0</b></div></div>
-<div id="spd">0 KM/H</div><div id="nosbar"><i id="nosf"></i></div>
+<div id="hp">DARAH MOBIL<div><i id="hpf"></i></div></div><canvas id="mini" width="260" height="260"></canvas><canvas id="spd" width="340" height="200" style="width:170px;height:100px"></canvas><div id="nosbar"><i id="nosf"></i></div>
 <div class="pad l"><button id="kiri">&lt;</button><button id="kanan">&gt;</button></div>
 <div class="pad r"><button id="rem">REM</button><button id="nos">NOS</button></div>
 <div id="cd" class="hide"></div>
@@ -114,10 +116,12 @@ const P=cars[0];P.z=-52;P.lat=0;
 // rintangan & pickup
 const obs=[];const om=pbr('ob',karat,.6,.5,1,1);const oilM=new BABYLON.PBRMaterial('oil',sc);oilM.albedoColor=new BABYLON.Color3(.02,.02,.03);oilM.roughness=.05;oilM.metallic=.9;
 const canM=new BABYLON.StandardMaterial('can',sc);canM.emissiveColor=new BABYLON.Color3(.2,.7,1);
+const obM=new BABYLON.StandardMaterial('obm',sc);obM.emissiveColor=new BABYLON.Color3(1,.75,.1);const obM2=new BABYLON.StandardMaterial('obm2',sc);obM2.emissiveColor=new BABYLON.Color3(.8,.85,.9);
 for(let z=80;z<LEN;z+=38+Math.random()*30){const t=Math.random(),lat=(Math.random()*2-1)*(W-3);let m,k;
  if(t<.4){m=BABYLON.MeshBuilder.CreateCylinder('tong',{diameter:1.6,height:2},sc);m.position.y=1;m.material=om;k='tong';sg.addShadowCaster(m)}
  else if(t<.7){m=BABYLON.MeshBuilder.CreateDisc('oli',{radius:2.6,tessellation:20},sc);m.rotation.x=Math.PI/2;m.position.y=.05;m.material=oilM;k='oli'}
- else{m=BABYLON.MeshBuilder.CreateCylinder('kaleng',{diameter:.9,height:1.4},sc);m.position.y=1.2;m.material=canM;k='nos'}
+ else if(t<.85){m=BABYLON.MeshBuilder.CreateCylinder('kaleng',{diameter:.9,height:1.4},sc);m.position.y=1.2;m.material=canM;k='nos'}
+ else{m=new BABYLON.TransformNode('obeng',sc);const h=BABYLON.MeshBuilder.CreateCylinder('g',{diameter:.5,height:.9},sc);h.parent=m;h.material=obM;const b=BABYLON.MeshBuilder.CreateCylinder('b',{diameter:.15,height:1.1},sc);b.parent=m;b.position.y=1;b.material=obM2;m.position.y=1;m.rotation.z=.5;k='obeng'}
  m.position.x=cx(z)+lat;m.position.z=z;obs.push({m,k,z,lat,on:true})}
 // genangan air: pantulan planar + kaustik bergerak
 const mir=new BABYLON.MirrorTexture('mir',512,sc,true);mir.mirrorPlane=new BABYLON.Plane(0,-1,0,.06);mir.level=.8;
@@ -141,17 +145,26 @@ const glow=new BABYLON.GlowLayer('gl',sc);glow.intensity=.8;
 // debu partikel
 const ps=new BABYLON.ParticleSystem('debu',400,sc);const dt=new BABYLON.DynamicTexture('dt',64,sc);const dg=dt.getContext();const gr=dg.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(230,170,110,.8)');gr.addColorStop(1,'rgba(230,170,110,0)');dg.fillStyle=gr;dg.fillRect(0,0,64,64);dt.update();dt.hasAlpha=true;
 ps.particleTexture=dt;ps.emitter=new BABYLON.Vector3();ps.minSize=1;ps.maxSize=3.5;ps.minLifeTime=.4;ps.maxLifeTime=1;ps.emitRate=120;ps.direction1=new BABYLON.Vector3(-1,1,-3);ps.direction2=new BABYLON.Vector3(1,2,-5);ps.color1=new BABYLON.Color4(1,.8,.6,.5);ps.color2=new BABYLON.Color4(.9,.6,.4,.3);ps.colorDead=new BABYLON.Color4(.9,.6,.4,0);ps.blendMode=BABYLON.ParticleSystem.BLENDMODE_STANDARD;ps.start();
+// ledakan
+function ledak(pos,besar){const e=new BABYLON.ParticleSystem('bum',besar?600:160,sc);e.particleTexture=dt;e.emitter=pos.clone();e.minEmitBox=new BABYLON.Vector3(-.5,0,-.5);e.maxEmitBox=new BABYLON.Vector3(.5,1,.5);
+ e.color1=new BABYLON.Color4(1,.85,.3,1);e.color2=new BABYLON.Color4(1,.35,.05,1);e.colorDead=new BABYLON.Color4(.2,.15,.1,0);e.minSize=besar?2:.8;e.maxSize=besar?6:2.4;e.minLifeTime=.3;e.maxLifeTime=besar?1.4:.7;
+ e.direction1=new BABYLON.Vector3(-4,6,-4);e.direction2=new BABYLON.Vector3(4,10,4);e.minEmitPower=besar?6:3;e.maxEmitPower=besar?14:7;e.gravity=new BABYLON.Vector3(0,-6,0);e.blendMode=BABYLON.ParticleSystem.BLENDMODE_ADD;
+ e.manualEmitCount=besar?600:160;e.targetStopDuration=.2;e.disposeOnStop=true;e.start();
+ const fl=new BABYLON.PointLight('fl',pos.add(new BABYLON.Vector3(0,2,0)),sc);fl.diffuse=new BABYLON.Color3(1,.55,.2);fl.intensity=besar?400:120;let t=0;const ob=sc.onBeforeRenderObservable.add(()=>{t+=.05;fl.intensity*=.85;if(t>1){fl.dispose();sc.onBeforeRenderObservable.remove(ob)}});
+ if(ac){const n=ac.createBufferSource(),b=ac.createBuffer(1,ac.sampleRate*(besar?1.2:.4),ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,2);n.buffer=b;const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=besar?500:900;const g=ac.createGain();g.gain.value=besar?.6:.35;n.connect(f).connect(g).connect(ac.destination);n.start()}}
+let hp=100;function hpUp(){$('hpf').style.width=Math.max(0,hp)+'%'}
+function kena(d){if(state!=='race')return;hp-=d;hpUp();if(hp<=0){hp=0;ledak(P.r.position,true);P.r.setEnabled(false);P.v=0;shake=1;state='end';$('hasil').textContent='MOBIL HANCUR!';$('hasil2').textContent='Darah mobil habis. Ambil obeng kuning untuk memperbaiki mobil.';setTimeout(()=>$('end').classList.remove('hide'),1200)}}
 // input
 const key={};const hold=(id,k)=>{const b=$(id);const on=e=>{e.preventDefault();key[k]=1;b.classList.add('on')},off=e=>{key[k]=0;b.classList.remove('on')};b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointerleave',off);b.addEventListener('pointercancel',off)};
 hold('kiri','l');hold('kanan','r');hold('rem','b');hold('nos','n');
 addEventListener('keydown',e=>{const k={ArrowLeft:'l',a:'l',A:'l',ArrowRight:'r',d:'r',D:'r',ArrowDown:'b',s:'b',S:'b',' ':'n'}[e.key];if(k){key[k]=1;e.preventDefault()}});
 addEventListener('keyup',e=>{const k={ArrowLeft:'l',a:'l',A:'l',ArrowRight:'r',d:'r',D:'r',ArrowDown:'b',s:'b',S:'b',' ':'n'}[e.key];if(k)key[k]=0});
 // audio mesin sederhana
-let ac,osc,gn;function audio(){try{ac=new AudioContext();osc=ac.createOscillator();osc.type='sawtooth';gn=ac.createGain();gn.gain.value=.04;const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=600;osc.connect(f).connect(gn).connect(ac.destination);osc.start()}catch(e){}}
+let ac,osc,gn;let osc2,flt;function audio(){try{ac=new AudioContext();gn=ac.createGain();gn.gain.value=0;gn.gain.linearRampToValueAtTime(.05,ac.currentTime+1);flt=ac.createBiquadFilter();flt.type='lowpass';flt.frequency.value=320;flt.Q.value=.7;osc=ac.createOscillator();osc.type='triangle';osc2=ac.createOscillator();osc2.type='sine';const g2=ac.createGain();g2.gain.value=.6;osc.connect(flt);osc2.connect(g2).connect(flt);flt.connect(gn).connect(ac.destination);osc.start();osc2.start()}catch(e){}}
 function bunyi(fr,d){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=fr;g.gain.setValueAtTime(.12,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}
 // state
 let state='menu',T=20,nos=1,cd=0,shake=0;
-function reset(){cars.forEach((c,i)=>{c.z=-i*9-6;c.lat=(i%2?4:-4);c.v=0;c.slip=0});P.z=-52;P.lat=0;nos=1;T=20;obs.forEach(o=>{o.on=true;o.m.setEnabled(true)})}
+function reset(){hp=100;hpUp();P.r.setEnabled(true);cars.forEach((c,i)=>{c.z=-i*9-6;c.lat=(i%2?4:-4);c.v=0;c.slip=0});P.z=-52;P.lat=0;nos=1;T=20;obs.forEach(o=>{o.on=true;o.m.setEnabled(true)})}
 function mulai(){$('start').classList.add('hide');$('end').classList.add('hide');reset();state='cd';cd=3;if(!ac)audio()}
 $('go').onclick=mulai;$('lagi').onclick=mulai;
 function rank(){return 1+cars.filter(c=>c!==P&&c.z>P.z).length}
@@ -168,8 +181,9 @@ sc.onBeforeRenderObservable.add(()=>{const dt=Math.min(eng.getDeltaTime()/1000,.
   if(Math.abs(c.lat)>W-1.5){c.v*=1-dt*1.5;c.lat=Math.sign(c.lat)*(W-1.5)}
   c.z+=c.v*dt;if(c.slip>0)c.lat+=Math.sin(c.slip*20)*dt*5;
   for(const o of obs){if(!o.on||Math.abs(o.z-c.z)>2.5||Math.abs(o.lat-c.lat)>2.4)continue;
-   if(o.k==='tong'){c.v*=.45;o.on=false;o.m.setEnabled(false);if(c===P){shake=.4;bunyi(90,.3)}}
+   if(o.k==='tong'){c.v*=.45;o.on=false;o.m.setEnabled(false);ledak(o.m.position,false);if(c===P){shake=.5;kena(30)}}
    else if(o.k==='oli'){if(c.slip<=0&&c===P)bunyi(300,.2);c.slip=.8}
+   else if(o.k==='obeng'&&c===P){hp=Math.min(100,hp+30);hpUp();o.on=false;o.m.setEnabled(false);bunyi(660,.12);setTimeout(()=>bunyi(990,.15),90)}
    else if(o.k==='nos'&&c===P){nos=1;o.on=false;o.m.setEnabled(false);bunyi(880,.15)}}
   const x=cx(c.z)+c.lat;c.r.position.set(x,0,c.z);c.r.rotation.y=heading(c.z)+(c===P?((key.r?1:0)-(key.l?1:0))*.12:0)+(c.slip>0?Math.sin(c.slip*14)*.3:0);
   c.wh.forEach(w=>w.rotation.x+=c.v*dt*.8)});
@@ -177,9 +191,9 @@ sc.onBeforeRenderObservable.add(()=>{const dt=Math.min(eng.getDeltaTime()/1000,.
  for(let i=0;i<cars.length;i++)for(let j=i+1;j<cars.length;j++){const a=cars[i],b=cars[j],dz=b.z-a.z,dl=b.lat-a.lat;
   if(Math.abs(dz)<4.4&&Math.abs(dl)<2.6){const oz=4.4-Math.abs(dz),ol=2.6-Math.abs(dl);
    if(ol<oz){const p=ol/2*Math.sign(dl||1);a.lat-=p;b.lat+=p}else{const p=oz/2*Math.sign(dz||1);a.z-=p;b.z+=p;const back=dz>0?a:b,front=dz>0?b:a;const m=(back.v+front.v)/2;back.v=m-3;front.v=m+2}
-   if(a===P||b===P){if(shake<.15){bunyi(120,.18)}shake=Math.max(shake,.25)}}}
+   if(a===P||b===P){if(shake<.15){bunyi(120,.18);kena(5)}shake=Math.max(shake,.25)}}}
  cars.forEach(c=>c.r.position.set(cx(c.z)+c.lat,0,c.z));
- kaustik(performance.now()/1000);
+ kaustik(performance.now()/1000);obs.forEach(o=>{if(o.k==='obeng'||o.k==='nos')o.m.rotation.y+=dt*3});
  sunM.position=new BABYLON.Vector3(P.r.position.x-150,90,P.z+400);
  // kamera kejar
  const hz=heading(P.z),tx=P.r.position.x-Math.sin(hz)*11,tz=P.z-Math.cos(hz)*11;shake=Math.max(0,shake-dt);
@@ -187,8 +201,21 @@ sc.onBeforeRenderObservable.add(()=>{const dt=Math.min(eng.getDeltaTime()/1000,.
  cam.setTarget(new BABYLON.Vector3(cx(P.z+20)+P.lat*.7,1.6,P.z+20));cam.fov=1+Math.max(0,P.v-58)*.006;
  ps.emitter=new BABYLON.Vector3(P.r.position.x,.5,P.z-2.4);ps.emitRate=P.v*4;
  sun.position=new BABYLON.Vector3(P.r.position.x+60,100,P.z-50);
- if(osc)osc.frequency.value=40+P.v*1.3;
- $('time').textContent=T.toFixed(1);$('pos').textContent=rank()+'/6';$('spd').textContent=Math.round(P.v*3.1)+' KM/H';$('nosf').style.width=nos*100+'%'});
+ if(osc){const f=45+P.v*.9+(key.n&&nos>0?25:0),t=ac.currentTime;osc.frequency.setTargetAtTime(f,t,.15);osc2.frequency.setTargetAtTime(f/2,t,.15);flt.frequency.setTargetAtTime(260+P.v*4,t,.2);gn.gain.setTargetAtTime(P.r.isEnabled()?.05:0,t,.2)}
+ $('time').textContent=T.toFixed(1);$('pos').textContent=rank()+'/6';gauge(P.v*3.1);minimap();$('nosf').style.width=nos*100+'%'});
+const sx=$('spd').getContext('2d'),mx=$('mini').getContext('2d');
+function gauge(k){const g=sx,cx0=170,cy0=180,R=150;g.clearRect(0,0,340,200);
+ g.lineWidth=22;g.strokeStyle='#000a';g.beginPath();g.arc(cx0,cy0,R,Math.PI,0);g.stroke();
+ const f=Math.min(k/300,1);g.strokeStyle=k>200?'#2fa8ff':'#ffb14a';g.beginPath();g.arc(cx0,cy0,R,Math.PI,Math.PI+Math.PI*f);g.stroke();
+ g.strokeStyle='#fbe9d0';g.lineWidth=3;for(let i=0;i<=6;i++){const a=Math.PI+Math.PI*i/6;g.beginPath();g.moveTo(cx0+Math.cos(a)*(R-16),cy0+Math.sin(a)*(R-16));g.lineTo(cx0+Math.cos(a)*(R-34),cy0+Math.sin(a)*(R-34));g.stroke()}
+ const a=Math.PI+Math.PI*f;g.strokeStyle='#ff3b2a';g.lineWidth=6;g.beginPath();g.moveTo(cx0,cy0);g.lineTo(cx0+Math.cos(a)*(R-30),cy0+Math.sin(a)*(R-30));g.stroke();
+ g.fillStyle='#fbe9d0';g.font='64px "Black Ops One"';g.textAlign='center';g.fillText(Math.round(k),cx0,cy0-28);g.font='26px "Bebas Neue"';g.fillText('KM/H',cx0,cy0-2)}
+function minimap(){const g=mx;g.clearRect(0,0,260,260);g.save();g.beginPath();g.arc(130,130,126,0,7);g.clip();
+ const sc2=.45,toS=(z,lat)=>[130+(cx(z)+lat-cx(P.z)-P.lat)*sc2,130-(z-P.z)*sc2];
+ g.lineWidth=W*2*sc2;g.strokeStyle='#5a4a40';g.lineCap='round';g.beginPath();for(let z=P.z-320;z<P.z+320;z+=8){const[x,y]=toS(z,0);z===P.z-320?g.moveTo(x,y):g.lineTo(x,y)}g.stroke();
+ obs.forEach(o=>{if(!o.on||Math.abs(o.z-P.z)>300)return;const[x,y]=toS(o.z,o.lat);g.fillStyle=o.k==='nos'?'#2fa8ff':o.k==='oli'?'#111':'#c0562a';g.fillRect(x-3,y-3,6,6)});
+ cars.forEach((c,i)=>{if(i===0)return;const[x,y]=toS(c.z,c.lat);g.fillStyle='#fbe9d0';g.beginPath();g.arc(x,y,7,0,7);g.fill()});
+ g.fillStyle='#ffb14a';g.strokeStyle='#000';g.lineWidth=3;g.beginPath();g.moveTo(130,116);g.lineTo(140,140);g.lineTo(120,140);g.closePath();g.fill();g.stroke();g.restore()}
 eng.runRenderLoop(()=>sc.render());addEventListener('resize',()=>eng.resize());
 }
 </script></body></html>
