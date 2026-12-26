@@ -17,9 +17,9 @@ canvas{width:100%;height:100%;display:block;touch-action:none;outline:none}
 #nosbar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#2fa8ff,#9fe2ff)}
 .pad{position:fixed;bottom:max(18px,env(safe-area-inset-bottom));display:flex;gap:14px}
 .pad.l{left:16px}.pad.r{right:16px}
-.pad button{width:92px;height:92px;border-radius:50%;border:3px solid #000;font:28px 'Black Ops One';color:#fff;background:#3a2a20cc;box-shadow:0 4px 0 #000;touch-action:none}
+.pad button{width:clamp(58px,13vh,92px);height:clamp(58px,13vh,92px);border-radius:50%;border:3px solid #000;font:clamp(15px,3.8vh,28px) 'Black Ops One';color:#fff;background:#3a2a20cc;box-shadow:0 4px 0 #000;touch-action:none}
 .pad button.on{transform:translateY(3px);box-shadow:0 1px 0 #000;filter:brightness(1.4)}
-#camb{position:fixed;left:50%;transform:translateX(-50%);bottom:max(24px,env(safe-area-inset-bottom));font:20px 'Bebas Neue';padding:10px 18px;border:3px solid #000;border-radius:10px;background:#3a2a20dd;color:#fbe9d0;box-shadow:0 3px 0 #000;cursor:pointer}
+#camb{position:fixed;left:50%;transform:translateX(-50%);top:max(8px,env(safe-area-inset-top));font:18px 'Bebas Neue';padding:6px 14px;border:3px solid #000;border-radius:10px;background:#3a2a20dd;color:#fbe9d0;box-shadow:0 3px 0 #000;cursor:pointer}
 #rem{background:#b8322acc}#nos{background:#1f6fd0cc}
 .panel{position:fixed;inset:0;display:grid;place-items:center;background:#1b120ccc;text-align:center;padding:20px}
 .panel h1{font:clamp(38px,8vw,72px)/1 'Black Ops One';color:#ffb14a;text-shadow:0 4px 0 #000}
@@ -27,14 +27,17 @@ canvas{width:100%;height:100%;display:block;touch-action:none;outline:none}
 .panel button{font:30px 'Black Ops One';padding:14px 34px;border:3px solid #000;border-radius:12px;background:#ffb14a;color:#1b120c;box-shadow:0 5px 0 #000;cursor:pointer}
 #cd{position:fixed;inset:0;display:grid;place-items:center;font:120px 'Black Ops One';color:#ffb14a;text-shadow:0 6px 0 #000;pointer-events:none}
 .hide{display:none!important}
+#putar{position:fixed;inset:0;z-index:9;display:none;place-items:center;text-align:center;background:#1b120c;font:28px 'Black Ops One';color:#ffb14a;padding:30px}
+@media (orientation:portrait) and (pointer:coarse){#putar{display:grid}}
+@media (max-height:500px){.hud{font-size:22px}#mini{width:96px;height:96px;top:44px}#spd{bottom:calc(13vh + 30px);width:130px!important;height:76px!important}#nosbar{bottom:calc(13vh + 22px);width:130px}#hp{top:38px;width:150px;font-size:18px}}
 </style></head><body>
-<canvas id="c"></canvas>
+<canvas id="c"></canvas><div id="putar"><div>PUTAR HP KAMU<br>KE MODE LANDSCAPE</div></div>
 <div class="hud"><div>POSISI <b id="pos">6/6</b></div><div>WAKTU <b id="time">20.0</b></div></div>
 <div id="hp">DARAH MOBIL<div><i id="hpf"></i></div></div><canvas id="mini" width="260" height="260"></canvas><canvas id="spd" width="340" height="200" style="width:170px;height:100px"></canvas><div id="nosbar"><i id="nosf"></i></div>
 <div class="pad l"><button id="kiri">&lt;</button><button id="kanan">&gt;</button></div>
 <button id="camb">KAMERA: KEJAR</button><div class="pad r"><button id="rem">REM</button><button id="nos">NOS</button></div>
 <div id="cd" class="hide"></div>
-<div class="panel" id="start"><div><h1>KOTA SIKEPO</h1><p>Demo 20 detik. Mobil jalan sendiri. Arahkan KIRI / KANAN, tekan NOS untuk ngebut, REM untuk mengerem. Hindari tong dan oli, ambil kaleng Nitro Kopi biru.</p><p>Keyboard: panah / A D, Spasi = NOS, S = rem, C = ganti kamera</p><button id="go">MAIN</button></div></div>
+<div class="panel" id="start"><div><h1>KOTA SIKEPO</h1><p>Demo 20 detik. Mobil jalan sendiri. Arahkan KIRI / KANAN, tekan NOS untuk ngebut, REM untuk mengerem. Hindari tong dan oli, ambil kaleng Nitro Kopi biru.</p><p>Keyboard: panah / A D, Spasi = NOS, S = rem, C = ganti kamera (Kejar, Driver POV, Car POV, Close-up)</p><button id="go">MAIN</button></div></div>
 <div class="panel hide" id="end"><div><h1 id="hasil">FINIS</h1><p id="hasil2"></p><button id="lagi">MAIN LAGI</button></div></div>
 <script src="https://cdn.jsdelivr.net/npm/babylonjs@7.31.0/babylon.js"></script>
 <script>
@@ -112,8 +115,18 @@ function mobil(col){const r=new BABYLON.TransformNode('car',sc);
  r.getChildMeshes().forEach(m=>sg.addShadowCaster(m));return{r,wh,fl}}
 const warna=[[.95,.55,.15],[.15,.3,.8],[.8,.15,.1],[.2,.6,.25],[.85,.8,.7],[.25,.5,.85]];
 const nama=['KAMU','BAYU SIRENE','RINA BARA','NENG PETIR','JOKO KARAT','OJAN KILAT'];
-const cars=warna.map((c,i)=>{const m=mobil(new BABYLON.Color3(...c));return Object.assign(m,{z:-i*9-6,lat:(i%2?4:-4),v:0,top:58+i*.6+Math.random()*2,ai:i>0,slip:0,lane:(i%3-1)*6})});
-const P=cars[0];P.z=-52;P.lat=0;
+const cars=warna.map((c,i)=>{const m=mobil(new BABYLON.Color3(...c));return Object.assign(m,{z:0,lat:0,v:0,top:58+i*.6+Math.random()*2,ai:i>0,slip:0,lane:(i%3-1)*6})});
+const P=cars[0];
+const slot=i=>i===0?5:i-1,gz=g=>-Math.floor(g/2)*10-6,gl=g=>g%2?4.5:-4.5;
+function grid(){cars.forEach((c,i)=>{const g=slot(i);c.z=gz(g);c.lat=gl(g);c.v=0;c.slip=0;c.lane=c.lat})}grid();
+// kotak grid bernomor + garis start kotak-kotak
+for(let g=0;g<6;g++){const t=new BABYLON.DynamicTexture('gt'+g,{width:128,height:128},sc,true),x=t.getContext();x.clearRect(0,0,128,128);x.strokeStyle='#fff';x.lineWidth=8;x.strokeRect(6,6,116,116);x.fillStyle='#fff';x.font='bold 70px sans-serif';x.textAlign='center';x.fillText(g+1,64,90);t.hasAlpha=true;t.update();
+ const mm=new BABYLON.StandardMaterial('gm'+g,sc);mm.diffuseTexture=t;mm.useAlphaFromDiffuseTexture=true;mm.emissiveColor=new BABYLON.Color3(.6,.6,.6);
+ const p=BABYLON.MeshBuilder.CreateGround('gp',{width:3.4,height:5.4},sc);const z=gz(g)+.2;p.position.set(cx(z)+gl(g),.05,z);p.rotation.y=heading(z);p.material=mm}
+{const t=new BABYLON.DynamicTexture('cek',{width:256,height:32},sc,true),x=t.getContext();for(let i=0;i<16;i++)for(let j=0;j<2;j++){x.fillStyle=(i+j)%2?'#111':'#eee';x.fillRect(i*16,j*16,16,16)}t.update();
+ const mm=new BABYLON.StandardMaterial('cekm',sc);mm.diffuseTexture=t;mm.emissiveColor=new BABYLON.Color3(.5,.5,.5);const p=BABYLON.MeshBuilder.CreateGround('start',{width:W*2,height:2},sc);p.position.set(cx(-1),.05,-1);p.rotation.y=heading(-1);p.material=mm;
+ const ga=BABYLON.MeshBuilder.CreateBox('gapura',{width:W*2+4,height:1.5,depth:.8},sc);ga.position.set(cx(-1),9,-1);const gam=new BABYLON.StandardMaterial('gam',sc);gam.diffuseTexture=t;gam.emissiveColor=new BABYLON.Color3(.4,.4,.4);ga.material=gam;
+ [-1,1].forEach(sd=>{const tg=BABYLON.MeshBuilder.CreateCylinder('tiang',{diameter:.6,height:9},sc);tg.position.set(cx(-1)+sd*(W+1.5),4.5,-1);tg.material=km;sg.addShadowCaster(tg)})}
 // rintangan & pickup
 const obs=[];const om=pbr('ob',karat,.6,.5,1,1);const oilM=new BABYLON.PBRMaterial('oil',sc);oilM.albedoColor=new BABYLON.Color3(.02,.02,.03);oilM.roughness=.05;oilM.metallic=.9;
 const canM=new BABYLON.StandardMaterial('can',sc);canM.emissiveColor=new BABYLON.Color3(.2,.7,1);
@@ -156,7 +169,16 @@ function ledak(pos,besar){const e=new BABYLON.ParticleSystem('bum',besar?600:160
 let hp=100;function hpUp(){$('hpf').style.width=Math.max(0,hp)+'%'}
 function kena(d){if(state!=='race')return;hp-=d;hpUp();if(hp<=0){hp=0;ledak(P.r.position,true);P.r.setEnabled(false);P.v=0;shake=1;state='end';$('hasil').textContent='MOBIL HANCUR!';$('hasil2').textContent='Darah mobil habis. Ambil obeng kuning untuk memperbaiki mobil.';setTimeout(()=>$('end').classList.remove('hide'),1200)}}
 // kamera (angle)
-const CAMS=['KEJAR','RENDAH','KAP','SUPIR','DRONE','TELE','RODA'],CN={KEJAR:'KEJAR',RENDAH:'LOW ANGLE',KAP:'FPV KAP',SUPIR:'SUPIR POV',DRONE:'DRONE',TELE:'TELEPHOTO',RODA:'RODA'};let camI=0,camSpin=0;
+const CAMS=['KEJAR','SUPIR','KAP','DEKAT'],CN={KEJAR:'KEJAR',SUPIR:'DRIVER POV',KAP:'CAR POV',DEKAT:'CLOSE-UP'};
+const V=(x,y,z)=>new BABYLON.Vector3(x,y,z),G=z=>V(cx(z),0,z);
+// shot sinematik sebelum start (pakai angle referensi)
+const SHOTS=[
+ ['DRONE',u=>[G(-20).add(V(-30+u*20,40-u*8,-40+u*30)),G(-16),.9]],
+ ['TELEPHOTO',u=>[G(-30+u*8).add(V(45,4,0)),G(-22+u*6).add(V(0,1,0)),.32]],
+ ['LOW ANGLE',u=>{const c=cars[1];return[V(c.r.position.x+3-u*6,.5,c.z+7),c.r.position.add(V(0,1.2,0)),1.1]}],
+ ['RODA',u=>{const c=cars[2];return[V(c.r.position.x+2.6,.8,c.z-2+u*4),c.r.position.add(V(1.2,.6,0)),1.0]}],
+ ['PULLBACK',u=>[V(cx(P.z)+P.lat+u*2,2+u*18,P.z-4-u*22),V(cx(P.z+10)+P.lat,1,P.z+10),1]],
+];let camI=0,camSpin=0;
 function gantiCam(){camI=(camI+1)%CAMS.length;$('camb').textContent='KAMERA: '+CN[CAMS[camI]]}
 $('camb').onclick=gantiCam;addEventListener('keydown',e=>{if(e.key==='c'||e.key==='C')gantiCam()});
 // input
@@ -168,12 +190,13 @@ addEventListener('keyup',e=>{const k={ArrowLeft:'l',a:'l',A:'l',ArrowRight:'r',d
 let ac,osc,gn;let osc2,flt;function audio(){try{ac=new AudioContext();gn=ac.createGain();gn.gain.value=0;gn.gain.linearRampToValueAtTime(.05,ac.currentTime+1);flt=ac.createBiquadFilter();flt.type='lowpass';flt.frequency.value=320;flt.Q.value=.7;osc=ac.createOscillator();osc.type='triangle';osc2=ac.createOscillator();osc2.type='sine';const g2=ac.createGain();g2.gain.value=.6;osc.connect(flt);osc2.connect(g2).connect(flt);flt.connect(gn).connect(ac.destination);osc.start();osc2.start()}catch(e){}}
 function bunyi(fr,d){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=fr;g.gain.setValueAtTime(.12,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}
 // state
-let state='menu',T=20,nos=1,cd=0,shake=0;
-function reset(){hp=100;hpUp();P.r.setEnabled(true);cars.forEach((c,i)=>{c.z=-i*9-6;c.lat=(i%2?4:-4);c.v=0;c.slip=0});P.z=-52;P.lat=0;nos=1;T=20;obs.forEach(o=>{o.on=true;o.m.setEnabled(true)})}
-function mulai(){$('start').classList.add('hide');$('end').classList.add('hide');reset();state='cd';cd=3;if(!ac)audio()}
+let it=0,state='menu',T=20,nos=1,cd=0,shake=0;
+function reset(){hp=100;hpUp();P.r.setEnabled(true);grid();nos=1;T=20;obs.forEach(o=>{o.on=true;o.m.setEnabled(true)})}
+function mulai(){$('start').classList.add('hide');$('end').classList.add('hide');reset();state='intro';it=0;if(!ac)audio();try{if(matchMedia('(pointer:coarse)').matches){document.documentElement.requestFullscreen?.().then(()=>screen.orientation?.lock?.('landscape')).catch(()=>{})}}catch(e){}}
 $('go').onclick=mulai;$('lagi').onclick=mulai;
-function rank(){return 1+cars.filter(c=>c!==P&&c.z>P.z).length}
+function rank(){return 1+cars.filter(c=>c!==P&&c.z>P.z-.01).length}
 sc.onBeforeRenderObservable.add(()=>{const dt=Math.min(eng.getDeltaTime()/1000,.05);
+ if(state==='intro'){it+=dt;const sh=SHOTS[Math.min(SHOTS.length-1,Math.floor(it/1.6))];$('cd').classList.remove('hide');$('cd').style.fontSize='34px';$('cd').textContent=sh[0];if(it>SHOTS.length*1.6){state='cd';cd=3;$('cd').style.fontSize=''}}
  if(state==='cd'){cd-=dt;$('cd').classList.remove('hide');$('cd').textContent=cd>0?Math.ceil(cd):'GAS!';if(cd<-.6){state='race';$('cd').classList.add('hide')}}
  const race=state==='race';
  if(race){T-=dt;if(T<=0){T=0;state='end';const r=rank();$('hasil').textContent=r===1?'JUARA 1!':'POSISI '+r;$('hasil2').textContent=r===1?'Kamu paling garang di Kota Sikepo!':'Coba lagi, pakai NOS di jalan lurus.';$('end').classList.remove('hide')}}
@@ -204,18 +227,16 @@ sc.onBeforeRenderObservable.add(()=>{const dt=Math.min(eng.getDeltaTime()/1000,.
  shake=Math.max(0,shake-dt);const hz=heading(P.z),sn=Math.sin(hz),cs=Math.cos(hz),px=P.r.position.x,pz=P.z;
  const at=(b,u,f)=>new BABYLON.Vector3(px+sn*f+cs*u,b,pz+cs*f-sn*u);// b=tinggi, u=samping, f=depan
  let pos,tgt,fov=1,k=8,m=CAMS[camI];
- if(state==='cd'){const t=Math.max(0,cd)/3;pos=at(6+t*40,t*25,-12-t*30);tgt=at(1.5,0,8);k=3;m='PULLBACK'}
+ if(state==='intro'){const i=Math.min(SHOTS.length-1,Math.floor(it/1.6)),u=(it%1.6)/1.6,r=SHOTS[i][1](u);pos=r[0];tgt=r[1];fov=r[2];cam.position=pos;k=0}
+ else if(state==='cd'){pos=at(4.6,0,-11);tgt=at(1.6,0,20);k=4}
  else if(state==='end'&&P.r.isEnabled()){camSpin+=dt*.4;pos=at(5,Math.sin(camSpin)*12,Math.cos(camSpin)*12);tgt=at(1.5,0,0);k=3}
  else if(m==='KEJAR'){pos=at(4.6,0,-11);tgt=new BABYLON.Vector3(cx(pz+20)+P.lat*.7,1.6,pz+20);fov=1+Math.max(0,P.v-58)*.006}
- else if(m==='RENDAH'){pos=at(.6,1.8,-6);tgt=at(1.4,0,10);fov=1.15}
  else if(m==='KAP'){pos=at(1.7,0,2.6);tgt=at(1.4,0,30);fov=1.2;k=30}
  else if(m==='SUPIR'){pos=at(2.05,0,-.1);tgt=at(1.7,0,30);fov=1.25;k=30}
- else if(m==='DRONE'){pos=at(28,-6,-14);tgt=at(0,0,8);fov=.9;k=4}
- else if(m==='TELE'){pos=at(3,22,6);tgt=at(1.2,0,0);fov=.35;k=5}
- else if(m==='RODA'){pos=at(.9,2.4,-.5);tgt=at(.7,0,4);fov=1.1;k=30}
+ else if(m==='DEKAT'){pos=at(2.4,1.4,-3.6);tgt=at(1.6,0,4);fov=.95;k=12}
  P.r.getChildMeshes().forEach(x=>{if(x.name==='gog'||x.name==='kepala')x.isVisible=m!=='SUPIR'});
  pos.x+=(Math.random()-.5)*shake;pos.y+=(Math.random()-.5)*shake;
- cam.position=BABYLON.Vector3.Lerp(cam.position,pos,Math.min(1,dt*k));cam.setTarget(tgt);cam.fov+=(fov-cam.fov)*Math.min(1,dt*6);
+ if(k)cam.position=BABYLON.Vector3.Lerp(cam.position,pos,Math.min(1,dt*k));cam.setTarget(tgt);cam.fov+=(fov-cam.fov)*Math.min(1,dt*6);
  ps.emitter=new BABYLON.Vector3(P.r.position.x,.5,P.z-2.4);ps.emitRate=P.v*4;
  sun.position=new BABYLON.Vector3(P.r.position.x+60,100,P.z-50);
  if(osc){const f=45+P.v*.9+(key.n&&nos>0?25:0),t=ac.currentTime;osc.frequency.setTargetAtTime(f,t,.15);osc2.frequency.setTargetAtTime(f/2,t,.15);flt.frequency.setTargetAtTime(260+P.v*4,t,.2);gn.gain.setTargetAtTime(P.r.isEnabled()?.05:0,t,.2)}
