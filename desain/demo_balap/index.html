@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Demo balap Kota Sikepo</title>
+<meta name="claude:search" content="Demo game balap 3D 20 detik di kota berdebu. Mobil jalan sendiri, pemain mengarahkan kiri dan kanan, menekan NOS untuk nitro dan REM untuk mengerem, melawan 5 mobil komputer sambil menghindari tong dan genangan oli. Bergaya pasca-kiamat oranye senja, mirip game balap arkade.">
+<link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Bebas+Neue&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#1b120c;color:#fbe9d0;overflow:hidden;font:16px 'Bebas Neue',sans-serif}
+canvas{width:100%;height:100%;display:block;touch-action:none;outline:none}
+.hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:max(12px,env(safe-area-inset-top)) 16px 0;pointer-events:none;font-size:30px;text-shadow:0 2px 0 #000}
+.hud b{font-family:'Black Ops One';font-weight:400;color:#ffb14a}
+#spd{position:fixed;right:18px;bottom:150px;font-size:34px;text-shadow:0 2px 0 #000;pointer-events:none}
+#nosbar{position:fixed;right:18px;bottom:130px;width:170px;height:12px;background:#0008;border:2px solid #000;border-radius:6px;overflow:hidden}
+#nosbar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#2fa8ff,#9fe2ff)}
+.pad{position:fixed;bottom:max(18px,env(safe-area-inset-bottom));display:flex;gap:14px}
+.pad.l{left:16px}.pad.r{right:16px}
+.pad button{width:92px;height:92px;border-radius:50%;border:3px solid #000;font:28px 'Black Ops One';color:#fff;background:#3a2a20cc;box-shadow:0 4px 0 #000;touch-action:none}
+.pad button.on{transform:translateY(3px);box-shadow:0 1px 0 #000;filter:brightness(1.4)}
+#rem{background:#b8322acc}#nos{background:#1f6fd0cc}
+.panel{position:fixed;inset:0;display:grid;place-items:center;background:#1b120ccc;text-align:center;padding:20px}
+.panel h1{font:clamp(38px,8vw,72px)/1 'Black Ops One';color:#ffb14a;text-shadow:0 4px 0 #000}
+.panel p{font-size:22px;margin:14px 0;max-width:560px;color:#f3d8b4}
+.panel button{font:30px 'Black Ops One';padding:14px 34px;border:3px solid #000;border-radius:12px;background:#ffb14a;color:#1b120c;box-shadow:0 5px 0 #000;cursor:pointer}
+#cd{position:fixed;inset:0;display:grid;place-items:center;font:120px 'Black Ops One';color:#ffb14a;text-shadow:0 6px 0 #000;pointer-events:none}
+.hide{display:none!important}
+</style></head><body>
+<canvas id="c"></canvas>
+<div class="hud"><div>POSISI <b id="pos">6/6</b></div><div>WAKTU <b id="time">20.0</b></div></div>
+<div id="spd">0 KM/H</div><div id="nosbar"><i id="nosf"></i></div>
+<div class="pad l"><button id="kiri">&lt;</button><button id="kanan">&gt;</button></div>
+<div class="pad r"><button id="rem">REM</button><button id="nos">NOS</button></div>
+<div id="cd" class="hide"></div>
+<div class="panel" id="start"><div><h1>KOTA SIKEPO</h1><p>Demo 20 detik. Mobil jalan sendiri. Arahkan KIRI / KANAN, tekan NOS untuk ngebut, REM untuk mengerem. Hindari tong dan oli, ambil kaleng Nitro Kopi biru.</p><p>Keyboard: panah / A D, Spasi = NOS, S = rem</p><button id="go">MAIN</button></div></div>
+<div class="panel hide" id="end"><div><h1 id="hasil">FINIS</h1><p id="hasil2"></p><button id="lagi">MAIN LAGI</button></div></div>
+<script src="https://cdn.jsdelivr.net/npm/babylonjs@7.31.0/babylon.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const cv=$('c'),eng=new BABYLON.Engine(cv,true,{stencil:true},true);
+const sc=new BABYLON.Scene(eng);sc.clearColor=new BABYLON.Color4(.95,.55,.28,1);
+// kabut debu
+sc.fogMode=BABYLON.Scene.FOGMODE_EXP2;sc.fogDensity=.0065;sc.fogColor=new BABYLON.Color3(.93,.58,.33);
+// lintasan
+const cx=z=>Math.sin(z*.008)*28+Math.sin(z*.021)*10, W=14, LEN=2600;
+const heading=z=>Math.atan2(cx(z+1)-cx(z-1),2);
+// noise prosedural -> tekstur warna + normal + roughness
+function noiseTex(n,col,bump,seed){
+ const t=new BABYLON.DynamicTexture('n'+seed,{width:n,height:n},sc,true),g=t.getContext(),im=g.createImageData(n,n);
+ const r=(x,y,s)=>{const v=Math.sin(x*127.1+y*311.7+s*74.7)*43758.5;return v-Math.floor(v)};
+ const vn=(x,y,f,s)=>{x*=f/n;y*=f/n;const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi,u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf),m=f;
+  const a=r(xi%m,yi%m,s),b=r((xi+1)%m,yi%m,s),c=r(xi%m,(yi+1)%m,s),d=r((xi+1)%m,(yi+1)%m,s);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v};
+ const H=new Float32Array(n*n);
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){let h=0,a=.5,f=4;for(let o=0;o<5;o++){h+=vn(x,y,f,seed+o)*a;a*=.5;f*=2}H[y*n+x]=h}
+ for(let i=0;i<n*n;i++){const h=H[i],k=i*4,c=col(h,i);im.data[k]=c[0];im.data[k+1]=c[1];im.data[k+2]=c[2];im.data[k+3]=255}
+ g.putImageData(im,0,0);t.update();t.wrapU=t.wrapV=1;
+ const nt=new BABYLON.DynamicTexture('nn'+seed,{width:n,height:n},sc,true),ng=nt.getContext(),ni=ng.createImageData(n,n);
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){const i=y*n+x,dx=(H[y*n+(x+1)%n]-H[y*n+(x+n-1)%n])*bump,dy=(H[((y+1)%n)*n+x]-H[((y+n-1)%n)*n+x])*bump,l=Math.hypot(dx,dy,1),k=i*4;
+  ni.data[k]=(-dx/l*.5+.5)*255;ni.data[k+1]=(-dy/l*.5+.5)*255;ni.data[k+2]=(1/l*.5+.5)*255;ni.data[k+3]=255}
+ ng.putImageData(ni,0,0);nt.update();nt.wrapU=nt.wrapV=1;return[t,nt]}
+function pbr(name,tex,rough,metal,us,vs){const m=new BABYLON.PBRMaterial(name,sc);m.albedoTexture=tex[0];m.bumpTexture=tex[1];
+ m.invertNormalMapY=true;[tex[0],tex[1]].forEach(t=>{t.uScale=us;t.vScale=vs});m.roughness=rough;m.metallic=metal;return m}
+const aspal=noiseTex(256,(h,i)=>{const v=40+h*55+(Math.random()<.01?-25:0);return[v,v*.95,v*.9]},6,1);
+const pasir=noiseTex(256,h=>[200+h*50,140+h*40,80+h*30],3,9);
+const karat=noiseTex(128,h=>h>.55?[150,70,30]:[120+h*40,115+h*35,110+h*30],5,20);
+// cahaya: matahari sore lembut + bayangan lembut
+const hemi=new BABYLON.HemisphericLight('h',new BABYLON.Vector3(0,1,0),sc);hemi.intensity=.55;hemi.diffuse=new BABYLON.Color3(1,.8,.6);hemi.groundColor=new BABYLON.Color3(.45,.25,.15);
+const sun=new BABYLON.DirectionalLight('s',new BABYLON.Vector3(-.6,-1,.5),sc);sun.intensity=3.2;sun.diffuse=new BABYLON.Color3(1,.78,.5);
+const sg=new BABYLON.ShadowGenerator(1024,sun);sg.usePercentageCloserFiltering=true;sg.filteringQuality=BABYLON.ShadowGenerator.QUALITY_MEDIUM;sg.darkness=.35;
+// tanah & jalan (ribbon)
+const ground=BABYLON.MeshBuilder.CreateGround('g',{width:900,height:LEN+600},sc);ground.position.z=LEN/2;ground.material=pbr('pa',pasir,1,0,60,180);ground.receiveShadows=true;
+const L=[],R=[];for(let z=-50;z<=LEN+300;z+=4){const x=cx(z);L.push(new BABYLON.Vector3(x-W,.02,z));R.push(new BABYLON.Vector3(x+W,.02,z))}
+const road=BABYLON.MeshBuilder.CreateRibbon('r',{pathArray:[L,R]},sc);road.material=pbr('as',aspal,.85,0,4,300);road.receiveShadows=true;
+// garis tengah + garis finis
+const lm=new BABYLON.StandardMaterial('lm',sc);lm.emissiveColor=new BABYLON.Color3(.9,.8,.4);lm.disableLighting=true;
+for(let z=0;z<LEN;z+=16){const d=BABYLON.MeshBuilder.CreateGround('d',{width:.5,height:6},sc);d.position.set(cx(z),.04,z);d.rotation.y=heading(z);d.material=lm}
+// kota: gedung berkarat + menara + papan
+const km=pbr('k',karat,.7,.35,1,2);const gm=[];
+for(let z=-40;z<LEN+250;z+=26)for(const s of[-1,1]){if(Math.random()<.25)continue;const h=10+Math.random()*40,w=10+Math.random()*12;
+ const b=BABYLON.MeshBuilder.CreateBox('b',{width:w,height:h,depth:14},sc);b.position.set(cx(z)+s*(W+12+Math.random()*30+w/2),h/2,z);b.material=km;gm.push(b);
+ if(Math.random()<.3){const win=BABYLON.MeshBuilder.CreatePlane('w',{width:w*.6,height:2},sc);win.parent=b;win.position.set(0,h*.2,-7.05);const wm=new BABYLON.StandardMaterial('wm',sc);wm.emissiveColor=new BABYLON.Color3(1,.6,.25);wm.disableLighting=true;win.material=wm}}
+gm.forEach(b=>sg.addShadowCaster(b));
+// mobil (buggy rongsok bermodif)
+function mobil(col){const r=new BABYLON.TransformNode('car',sc);
+ const bm=new BABYLON.PBRMaterial('cb',sc);bm.albedoColor=col;bm.roughness=.45;bm.metallic=.6;bm.albedoTexture=karat[0];bm.bumpTexture=karat[1];
+ const body=BABYLON.MeshBuilder.CreateBox('bd',{width:2.4,height:.8,depth:4.2},sc);body.parent=r;body.position.y=.9;body.material=bm;
+ const cab=BABYLON.MeshBuilder.CreateBox('cab',{width:2,height:.9,depth:1.8},sc);cab.parent=r;cab.position.set(0,1.75,-.3);cab.material=bm;cab.visibility=.35;
+ const cm=new BABYLON.PBRMaterial('cg',sc);cm.albedoColor=new BABYLON.Color3(.1,.1,.1);cm.metallic=.9;cm.roughness=.4;
+ [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>{const p=BABYLON.MeshBuilder.CreateCylinder('p',{diameter:.12,height:1.1},sc);p.parent=r;p.position.set(a*.95,1.75,-.3+b*.85);p.material=cm});
+ const top=BABYLON.MeshBuilder.CreateBox('t',{width:2,height:.1,depth:1.9},sc);top.parent=r;top.position.set(0,2.3,-.3);top.material=cm;
+ const tm=new BABYLON.PBRMaterial('ty',sc);tm.albedoColor=new BABYLON.Color3(.05,.05,.05);tm.roughness=.95;
+ const wh=[];[[-1.35,1.4],[1.35,1.4],[-1.4,-1.4],[1.4,-1.4]].forEach(([x,z])=>{const w=BABYLON.MeshBuilder.CreateCylinder('w',{diameter:1.3,height:.7,tessellation:18},sc);w.rotation.z=Math.PI/2;w.parent=r;w.position.set(x,.65,z);w.material=tm;wh.push(w)});
+ const eg=BABYLON.MeshBuilder.CreateBox('e',{width:1,height:.6,depth:1},sc);eg.parent=r;eg.position.set(0,1.5,1.4);eg.material=cm;
+ const nt=BABYLON.MeshBuilder.CreateCylinder('nt',{diameter:.45,height:1.4},sc);nt.parent=r;nt.rotation.x=Math.PI/2;nt.position.set(.7,1.55,-2.1);const nm=new BABYLON.PBRMaterial('nm',sc);nm.albedoColor=new BABYLON.Color3(.1,.4,.9);nm.metallic=.8;nm.roughness=.3;nt.material=nm;
+ const lampM=new BABYLON.StandardMaterial('lp',sc);lampM.emissiveColor=new BABYLON.Color3(1,.1,.05);lampM.disableLighting=true;
+ [-.9,.9].forEach(x=>{const l=BABYLON.MeshBuilder.CreateBox('l',{width:.4,height:.2,depth:.05},sc);l.parent=r;l.position.set(x,1,-2.13);l.material=lampM});
+ const fl=BABYLON.MeshBuilder.CreateCylinder('f',{diameterTop:0,diameterBottom:.5,height:2},sc);fl.parent=r;fl.rotation.x=-Math.PI/2;fl.position.set(-.7,.8,-3.1);
+ const fm=new BABYLON.StandardMaterial('fm',sc);fm.emissiveColor=new BABYLON.Color3(.3,.7,1);fm.disableLighting=true;fl.material=fm;fl.setEnabled(false);
+ r.getChildMeshes().forEach(m=>sg.addShadowCaster(m));return{r,wh,fl}}
+const warna=[[.95,.55,.15],[.15,.3,.8],[.8,.15,.1],[.2,.6,.25],[.85,.8,.7],[.25,.5,.85]];
+const nama=['KAMU','BAYU SIRENE','RINA BARA','NENG PETIR','JOKO KARAT','OJAN KILAT'];
+const cars=warna.map((c,i)=>{const m=mobil(new BABYLON.Color3(...c));return Object.assign(m,{z:-i*9-6,lat:(i%2?4:-4),v:0,top:58+i*.6+Math.random()*2,ai:i>0,slip:0,lane:(i%3-1)*6})});
+const P=cars[0];P.z=-52;P.lat=0;
+// rintangan & pickup
+const obs=[];const om=pbr('ob',karat,.6,.5,1,1);const oilM=new BABYLON.PBRMaterial('oil',sc);oilM.albedoColor=new BABYLON.Color3(.02,.02,.03);oilM.roughness=.05;oilM.metallic=.9;
+const canM=new BABYLON.StandardMaterial('can',sc);canM.emissiveColor=new BABYLON.Color3(.2,.7,1);
+for(let z=80;z<LEN;z+=38+Math.random()*30){const t=Math.random(),lat=(Math.random()*2-1)*(W-3);let m,k;
+ if(t<.4){m=BABYLON.MeshBuilder.CreateCylinder('tong',{diameter:1.6,height:2},sc);m.position.y=1;m.material=om;k='tong';sg.addShadowCaster(m)}
+ else if(t<.7){m=BABYLON.MeshBuilder.CreateDisc('oli',{radius:2.6,tessellation:20},sc);m.rotation.x=Math.PI/2;m.position.y=.05;m.material=oilM;k='oli'}
+ else{m=BABYLON.MeshBuilder.CreateCylinder('kaleng',{diameter:.9,height:1.4},sc);m.position.y=1.2;m.material=canM;k='nos'}
+ m.position.x=cx(z)+lat;m.position.z=z;obs.push({m,k,z,lat,on:true})}
+// pasca-proses: ACES tone mapping + bloom + rim
+const pp=new BABYLON.DefaultRenderingPipeline('pp',true,sc);
+const cam=new BABYLON.UniversalCamera('cam',new BABYLON.Vector3(0,6,-70),sc);cam.fov=1.0;cam.minZ=.3;cam.maxZ=900;
+pp.cameras.push(cam);sc.activeCamera=cam;
+sc.imageProcessingConfiguration.toneMappingEnabled=true;sc.imageProcessingConfiguration.toneMappingType=BABYLON.ImageProcessingConfiguration.TONEMAPPING_ACES;sc.imageProcessingConfiguration.exposure=1.1;
+pp.bloomEnabled=true;pp.bloomThreshold=.75;pp.bloomWeight=.5;pp.bloomKernel=48;pp.fxaaEnabled=true;
+const glow=new BABYLON.GlowLayer('gl',sc);glow.intensity=.8;
+// debu partikel
+const ps=new BABYLON.ParticleSystem('debu',400,sc);const dt=new BABYLON.DynamicTexture('dt',64,sc);const dg=dt.getContext();const gr=dg.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(230,170,110,.8)');gr.addColorStop(1,'rgba(230,170,110,0)');dg.fillStyle=gr;dg.fillRect(0,0,64,64);dt.update();dt.hasAlpha=true;
+ps.particleTexture=dt;ps.emitter=new BABYLON.Vector3();ps.minSize=1;ps.maxSize=3.5;ps.minLifeTime=.4;ps.maxLifeTime=1;ps.emitRate=120;ps.direction1=new BABYLON.Vector3(-1,1,-3);ps.direction2=new BABYLON.Vector3(1,2,-5);ps.color1=new BABYLON.Color4(1,.8,.6,.5);ps.color2=new BABYLON.Color4(.9,.6,.4,.3);ps.colorDead=new BABYLON.Color4(.9,.6,.4,0);ps.blendMode=BABYLON.ParticleSystem.BLENDMODE_STANDARD;ps.start();
+// input
+const key={};const hold=(id,k)=>{const b=$(id);const on=e=>{e.preventDefault();key[k]=1;b.classList.add('on')},off=e=>{key[k]=0;b.classList.remove('on')};b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointerleave',off);b.addEventListener('pointercancel',off)};
+hold('kiri','l');hold('kanan','r');hold('rem','b');hold('nos','n');
+addEventListener('keydown',e=>{const k={ArrowLeft:'l',a:'l',A:'l',ArrowRight:'r',d:'r',D:'r',ArrowDown:'b',s:'b',S:'b',' ':'n'}[e.key];if(k){key[k]=1;e.preventDefault()}});
+addEventListener('keyup',e=>{const k={ArrowLeft:'l',a:'l',A:'l',ArrowRight:'r',d:'r',D:'r',ArrowDown:'b',s:'b',S:'b',' ':'n'}[e.key];if(k)key[k]=0});
+// audio mesin sederhana
+let ac,osc,gn;function audio(){try{ac=new AudioContext();osc=ac.createOscillator();osc.type='sawtooth';gn=ac.createGain();gn.gain.value=.04;const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=600;osc.connect(f).connect(gn).connect(ac.destination);osc.start()}catch(e){}}
+function bunyi(fr,d){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=fr;g.gain.setValueAtTime(.12,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}
+// state
+let state='menu',T=20,nos=1,cd=0,shake=0;
+function reset(){cars.forEach((c,i)=>{c.z=-i*9-6;c.lat=(i%2?4:-4);c.v=0;c.slip=0});P.z=-52;P.lat=0;nos=1;T=20;obs.forEach(o=>{o.on=true;o.m.setEnabled(true)})}
+function mulai(){$('start').classList.add('hide');$('end').classList.add('hide');reset();state='cd';cd=3;if(!ac)audio()}
+$('go').onclick=mulai;$('lagi').onclick=mulai;
+function rank(){return 1+cars.filter(c=>c!==P&&c.z>P.z).length}
+sc.onBeforeRenderObservable.add(()=>{const dt=Math.min(eng.getDeltaTime()/1000,.05);
+ if(state==='cd'){cd-=dt;$('cd').classList.remove('hide');$('cd').textContent=cd>0?Math.ceil(cd):'GAS!';if(cd<-.6){state='race';$('cd').classList.add('hide')}}
+ const race=state==='race';
+ if(race){T-=dt;if(T<=0){T=0;state='end';const r=rank();$('hasil').textContent=r===1?'JUARA 1!':'POSISI '+r;$('hasil2').textContent=r===1?'Kamu paling garang di Kota Sikepo!':'Coba lagi, pakai NOS di jalan lurus.';$('end').classList.remove('hide')}}
+ cars.forEach(c=>{let top=c.top,acc=14;
+  if(c===P){const steer=(key.r?1:0)-(key.l?1:0);c.lat+=steer*dt*(c.slip>0?6:16);
+   const boost=race&&key.n&&nos>0;if(boost){nos-=dt*.35;top+=26;acc=30}else nos=Math.min(1,nos+dt*.05);c.fl.setEnabled(!!boost);
+   if(race&&key.b){c.v-=40*dt}}
+  else{const ahead=obs.find(o=>o.on&&o.k==='tong'&&o.z>c.z&&o.z-c.z<30&&Math.abs(o.lat-c.lat)<3);if(ahead)c.lane=ahead.lat>0?ahead.lat-6:ahead.lat+6;c.lat+=Math.sign(c.lane-c.lat)*Math.min(Math.abs(c.lane-c.lat),dt*6);if(Math.random()<.005)c.lane=(Math.random()*2-1)*(W-4)}
+  if(!race)top=0;c.v+=Math.sign(top-c.v)*Math.min(Math.abs(top-c.v),acc*dt);c.slip=Math.max(0,c.slip-dt);
+  if(Math.abs(c.lat)>W-1.5){c.v*=1-dt*1.5;c.lat=Math.sign(c.lat)*(W-1.5)}
+  c.z+=c.v*dt;if(c.slip>0)c.lat+=Math.sin(c.slip*20)*dt*5;
+  for(const o of obs){if(!o.on||Math.abs(o.z-c.z)>2.5||Math.abs(o.lat-c.lat)>2.4)continue;
+   if(o.k==='tong'){c.v*=.45;o.on=false;o.m.setEnabled(false);if(c===P){shake=.4;bunyi(90,.3)}}
+   else if(o.k==='oli'){if(c.slip<=0&&c===P)bunyi(300,.2);c.slip=.8}
+   else if(o.k==='nos'&&c===P){nos=1;o.on=false;o.m.setEnabled(false);bunyi(880,.15)}}
+  const x=cx(c.z)+c.lat;c.r.position.set(x,0,c.z);c.r.rotation.y=heading(c.z)+(c===P?((key.r?1:0)-(key.l?1:0))*.12:0)+(c.slip>0?Math.sin(c.slip*14)*.3:0);
+  c.wh.forEach(w=>w.rotation.x+=c.v*dt*.8)});
+ // kamera kejar
+ const hz=heading(P.z),tx=P.r.position.x-Math.sin(hz)*11,tz=P.z-Math.cos(hz)*11;shake=Math.max(0,shake-dt);
+ cam.position=BABYLON.Vector3.Lerp(cam.position,new BABYLON.Vector3(tx+(Math.random()-.5)*shake,4.6,tz),Math.min(1,dt*8));
+ cam.setTarget(new BABYLON.Vector3(cx(P.z+20)+P.lat*.7,1.6,P.z+20));cam.fov=1+Math.max(0,P.v-58)*.006;
+ ps.emitter=new BABYLON.Vector3(P.r.position.x,.5,P.z-2.4);ps.emitRate=P.v*4;
+ sun.position=new BABYLON.Vector3(P.r.position.x+60,100,P.z-50);
+ if(osc)osc.frequency.value=40+P.v*1.3;
+ $('time').textContent=T.toFixed(1);$('pos').textContent=rank()+'/6';$('spd').textContent=Math.round(P.v*3.1)+' KM/H';$('nosf').style.width=nos*100+'%'});
+eng.runRenderLoop(()=>sc.render());addEventListener('resize',()=>eng.resize());
+}
+</script></body></html>
